@@ -6,6 +6,7 @@
   --solid: #f4f7fc;
   --bg-overlay-top: #f0f6ff66;
   --bg-overlay-bottom: #dce6f5a6;
+  --accent-ink: #3f6212;
   --font-inter:
     Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
@@ -17,6 +18,7 @@
   --solid: #152239;
   --bg-overlay-top: #0914294a;
   --bg-overlay-bottom: #08122699;
+  --accent-ink: #b5f34e;
 }
 .desk {
   font: 15px/1.5 var(--font-inter);
@@ -53,12 +55,30 @@ nav,
   border-radius: 24px;
   min-height: 38px;
   padding: 8px 13px;
-  transition: background 0.16s;
+  transition:
+    background 0.16s,
+    transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
 }
-.desk :is(button, a, select):hover,
 .desk [aria-pressed="true"] {
   background: var(--soft);
   box-shadow: inset 0 0 0 1px var(--line);
+}
+@media (hover: hover) {
+  .desk :is(button, a, select):hover {
+    background: var(--soft);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .desk .lime:hover {
+    background: #c7ff69;
+  }
+}
+.desk :is(button, a):active:not(:disabled, .grip) {
+  transform: scale(0.97);
+}
+.desk :is(button, a, select, summary, input, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .desk :disabled {
   opacity: 0.45;
@@ -69,9 +89,6 @@ nav,
   color: #172506;
   padding: 11px 19px;
   font-weight: 650;
-}
-.desk .lime:hover {
-  background: #c7ff69;
 }
 .row {
   flex-wrap: wrap;
@@ -135,9 +152,12 @@ nav {
   color: inherit;
 }
 .pane,
-dialog {
-  padding: 25px;
-  border-radius: 25px;
+.sheet {
+  padding: 24px;
+}
+.pane,
+.desk dialog {
+  border-radius: 24px;
 }
 .quick {
   padding: 10px 12px 10px 24px;
@@ -192,7 +212,7 @@ dialog {
 }
 article,
 .stack,
-dialog[open] {
+.sheet {
   display: flex;
   flex-direction: column;
   gap: 15px;
@@ -262,8 +282,8 @@ article p {
 .desk .progress {
   align-self: flex-start;
   color: var(--muted);
-  padding: 0;
-  min-height: 24px;
+  padding: 0 6px 0 0;
+  min-height: 28px;
 }
 .actions:empty {
   display: none;
@@ -296,7 +316,28 @@ article p {
   width: min(610px, 95vw);
   max-height: 90dvh;
   margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: 0 24px 70px #04102266;
+}
+.desk dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.sheet {
+  overflow-y: auto;
   overscroll-behavior: contain;
+  min-height: 0;
+}
+.sheet > * {
+  flex-shrink: 0;
+}
+.sheet > :first-child {
+  padding-right: 44px;
+}
+html:has(.desk dialog[open]) {
+  overflow: hidden;
 }
 dialog::backdrop {
   background: #06102599;
@@ -306,6 +347,12 @@ dialog::backdrop {
   position: absolute;
   right: 12px;
   top: 12px;
+  z-index: 2;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--solid);
 }
 .pair {
   display: grid;
@@ -324,9 +371,25 @@ dialog::backdrop {
   position: sticky;
   bottom: 0;
   background: var(--solid);
-  padding: 15px;
+  padding: 12px 16px;
   border: 1px solid coral;
   border-radius: 14px;
+  z-index: 3;
+}
+.desk .warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.desk .warning span {
+  flex: 1;
+}
+.desk .warning button {
+  flex-shrink: 0;
+}
+.sheet .warning {
+  margin: 0;
 }
 @media (max-width: 1140px) {
   nav {
@@ -348,8 +411,7 @@ dialog::backdrop {
   .desk header img {
     width: 124px;
   }
-  .pane,
-  dialog {
+  .pane {
     padding: 18px;
   }
   .quick {
@@ -363,36 +425,18 @@ dialog::backdrop {
     padding: 10px 13px;
   }
   .desk .toolbar :is(button, select) {
-    font-size: 13px;
-    padding: 8px;
+    font-size: 16px;
+    font-weight: 500;
+    padding: 8px 12px;
   }
   .hero {
     gap: 12px;
   }
-  .desk dialog .row button {
-    font-size: 13px;
-    padding: 7px;
-  }
   .desk .toolbar .row {
     max-width: 100%;
   }
-  .desk nav {
-    border-radius: 18px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .desk nav button {
-    font-size: 13px;
-    padding: 6px 9px;
-  }
-  .desk nav svg {
-    display: none;
-  }
   .desk .row input {
     flex: 1;
-  }
-  .desk h2 {
-    padding-right: 28px;
   }
 }
 .desk .toolbar select[aria-label="Saved views"] {
@@ -612,4 +656,295 @@ dialog::backdrop {
   align-items: center;
   gap: 5px;
   min-width: 0;
+}
+
+/* Shared controls */
+.narrow {
+  display: none;
+}
+.desk .chip {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 8px 14px;
+}
+@media (hover: hover) {
+  .desk .chip:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+}
+.desk .tabs {
+  align-self: flex-start;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.desk .tabs button {
+  min-height: 34px;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+.desk .tabs [aria-pressed="true"] {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  box-shadow: none;
+}
+.desk .divide {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 4px;
+}
+.desk .empty,
+.desk.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 44px 24px;
+  text-align: center;
+  color: var(--muted);
+}
+.desk .empty > svg {
+  width: 24px;
+  height: 24px;
+}
+.desk form.inline {
+  flex: 1 1 250px;
+  flex-wrap: nowrap;
+}
+.desk form.inline input {
+  flex: 1;
+}
+.desk nav [aria-pressed="true"] {
+  color: var(--accent-ink);
+}
+.desk header > div button {
+  min-width: 32px;
+}
+.desk header > div [aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #bdf563;
+  color: #173012;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 24px #05163259;
+  pointer-events: none;
+}
+dialog .toast {
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 0.18s ease-out;
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      translate: 0 28px;
+      opacity: 0.4;
+    }
+  }
+}
+
+/* Touch: comfortable targets, and 16px fields so iOS does not zoom on focus */
+@media (pointer: coarse), (max-width: 720px) {
+  .desk :is(button, a, select) {
+    min-height: 44px;
+  }
+  .desk :is(input:not([type="checkbox"]), select, textarea) {
+    font-size: 16px;
+  }
+  .desk :is(input:not([type="checkbox"]), select) {
+    min-height: 44px;
+  }
+  .desk label:has(> input[type="checkbox"]) {
+    padding: 8px 0;
+    margin: 0;
+  }
+  .desk input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+  }
+  .desk .grip,
+  .desk .moveTools button,
+  .desk .close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .desk .close {
+    width: 44px;
+  }
+  .desk .progress {
+    min-height: 44px;
+  }
+  .desk .tabs button {
+    min-height: 40px;
+  }
+  .desk header > div button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .desk footer button,
+  .desk section button {
+    padding: 5px 10px;
+  }
+}
+
+/* Phone layout: bottom tab bar, bottom sheets, tighter header */
+@media (max-width: 720px) {
+  .desk {
+    font-size: 16px;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+  .desk nav .wide,
+  .quick .wide {
+    display: none;
+  }
+  .desk nav .narrow {
+    display: inline;
+  }
+  .desk nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: auto;
+    order: 0;
+    overflow: visible;
+    flex-wrap: nowrap;
+    justify-content: space-around;
+    gap: 0;
+    border-radius: 0;
+    border-width: 1px 0 0;
+    padding: 6px max(6px, env(safe-area-inset-right, 0px))
+      calc(6px + env(safe-area-inset-bottom, 0px))
+      max(6px, env(safe-area-inset-left, 0px));
+    background: color-mix(in srgb, var(--solid) 86%, transparent);
+    box-shadow: 0 -8px 30px #091b3724;
+  }
+  .desk nav button {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 52px;
+    padding: 6px 2px;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--muted);
+  }
+  .desk nav svg {
+    width: 22px;
+    height: 22px;
+  }
+  .desk nav [aria-pressed="true"] {
+    background: none;
+    box-shadow: none;
+  }
+  .hero {
+    margin: 22px 0 16px;
+  }
+  .desk h1 {
+    font-size: 34px;
+  }
+  .desk h2,
+  .desk h2 button {
+    font-size: 22px;
+  }
+  .hero > div:first-child,
+  .heroActions {
+    width: 100%;
+  }
+  .desk .heroActions > * {
+    flex: 1;
+  }
+  .desk .quick .lime {
+    width: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .toolbar {
+    margin: 14px 0;
+    gap: 6px;
+  }
+  .desk .toolbar .row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -12px;
+    padding: 4px 12px;
+    max-width: calc(100% + 24px);
+  }
+  .desk .toolbar .row::-webkit-scrollbar {
+    display: none;
+  }
+  .desk .toolbar .row > * {
+    flex-shrink: 0;
+  }
+  .desk .toolbar select[aria-label] {
+    width: auto;
+  }
+  .desk .toolbar small {
+    background: none;
+    padding: 0 4px;
+  }
+  .grid4 {
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .desk dialog {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: 24px 24px 0 0;
+    border-width: 1px 0 0;
+  }
+  .sheet {
+    padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .desk .tabs {
+    align-self: stretch;
+  }
+  .desk .tabs button {
+    flex: 1;
+    padding: 6px 4px;
+  }
+  .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  .syncShell {
+    margin-top: 3vh;
+  }
+  .syncShell > img {
+    margin-bottom: 18px;
+  }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .desk dialog[open] {
+    animation: sheet-up 0.22s ease-out;
+  }
 }

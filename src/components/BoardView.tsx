@@ -80,20 +80,37 @@ function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const outside = useRef(false);
   useEffect(() => {
     const d = ref.current!;
     d.showModal();
     return () => d.close();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onPointerDown={(e) => {
+        outside.current = e.target === ref.current;
+      }}
+      onClick={(e) => {
+        if (outside.current && e.target === ref.current) close();
+        outside.current = false;
+      }}
+    >
       <button aria-label="Close" className="close" onClick={close}>
         <X />
       </button>
-      {children}
+      <div className="sheet">{children}</div>
     </dialog>
   );
 }
+const short = ["Dashboard", "Live", "Queue", "Prints", "Briefing", "Archive"];
+const count = (n: number, word: string) =>
+  n + " " + word + (n === 1 ? "" : "s");
 function fields(e: FormEvent<HTMLFormElement>) {
   e.preventDefault();
   return (key: string) =>
@@ -112,8 +129,13 @@ export default function BoardView({
 }) {
   const [loadIcon] = useState(createIconLoader);
   const [board, set] = useState<Board>(cloud.initial),
-    [error, err] = useState(""),
+    [error, setError] = useState(""),
+    [failed, fail] = useState(false),
     [busy, lock] = useState(false);
+  const err = (message: string) => {
+    fail(false);
+    setError(message);
+  };
   const [view, go] = useState(nav[0]),
     [area, filter] = useState(""),
     [chosen, choose] = useState<string[]>([]),
@@ -133,6 +155,11 @@ export default function BoardView({
       window.removeEventListener("online", status);
     };
   }, []);
+  useEffect(() => {
+    if (!note || busy) return;
+    const timer = setTimeout(() => say(""), 4000);
+    return () => clearTimeout(timer);
+  }, [note, busy]);
   const b = board;
   const selected = b.projects.find((p) => p.id === modal);
   const list = sortedProjects(b, view).filter(
@@ -161,7 +188,8 @@ export default function BoardView({
       say(message);
       done?.();
     } catch (e) {
-      err((e as Error).message);
+      setError((e as Error).message);
+      fail(true);
     } finally {
       lock(false);
     }
@@ -219,10 +247,31 @@ export default function BoardView({
     );
   }
   const warning = error && (
-    <div role="alert">
-      {error} <button onClick={() => location.reload()}>Reload</button>
+    <div role="alert" className="warning">
+      <span>
+        {error}
+        {failed && " Copy any unsaved text before reloading."}
+      </span>
+      {failed && (
+        <button className="chip" onClick={() => location.reload()}>
+          Reload
+        </button>
+      )}
+      <button aria-label="Dismiss message" onClick={() => err("")}>
+        <X />
+      </button>
     </div>
   );
+  const toast = (busy || note) && (
+    <div role="status" className="toast">
+      {busy ? "Saving…" : note}
+    </div>
+  );
+  const filtered = chosen.length > 0 || !!area;
+  function reset() {
+    choose([]);
+    filter("");
+  }
   function form(p?: Project) {
     const print = p ? p.type === types[2] : printing || chosen[0] === types[2];
     return (
@@ -375,6 +424,7 @@ export default function BoardView({
               "Reviewed"
             ) : (
               <button
+                className="chip"
                 onClick={() =>
                   edit(p, (q) => {
                     q.history[i].resolved = true;
@@ -493,7 +543,11 @@ export default function BoardView({
           </form>
         </details>
         <h3>Originals & briefs</h3>
-        {history(p, true)}
+        {p.history.some((h) => h.kind === "Brief") ? (
+          history(p, true)
+        ) : (
+          <small>No briefs saved yet. Add one below.</small>
+        )}
       </>
     );
   }
@@ -507,7 +561,7 @@ export default function BoardView({
           <Mark key={p.site} p={p} load={loadIcon} />
           <h2>{p.name}</h2>
         </div>
-        <div className="row">
+        <div className="row tabs">
           {tabs.map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => show(t)}>
               {t}
@@ -517,8 +571,11 @@ export default function BoardView({
         {tab === tabs[0] ? (
           <>
             <p>{p.last}</p>
-            <button onClick={() => show(tabs[1])}>
-              Resume · {current(p) || p.next} <ArrowRight />
+            <button className="next" onClick={() => show(tabs[1])}>
+              <small>RESUME</small>
+              <span>
+                {current(p) || p.next} <ArrowRight />
+              </span>
             </button>
             <div className="row">
               {external(p.site, "Open site", true)}
@@ -539,6 +596,7 @@ export default function BoardView({
               />
               <button className="lime">Update</button>
             </form>
+            <h3 className="divide">Project details</h3>
             {form(p)}
           </>
         ) : (
@@ -654,11 +712,13 @@ export default function BoardView({
           </button>
         )}
         {p.history.some((h) => h.kind === "Conflict" && !h.resolved) && (
-          <button onClick={() => detail(p, tabs[2])}>Review conflict</button>
+          <button className="chip" onClick={() => detail(p, tabs[2])}>
+            Review conflict
+          </button>
         )}
         {printing && (
           <>
-            <small>{p.original && "Imported as " + p.original}</small>
+            {p.original && <small>Imported as {p.original}</small>}
             <select
               aria-label={"Print state for " + p.name}
               value={p.status}
@@ -686,16 +746,18 @@ export default function BoardView({
         )}
         {(printing || view === "Queue") && (
           <div className="row">
-            #{i + 1}
+            <small>
+              #{i + 1} of {list.length}
+            </small>
             <button
               disabled={!i}
-              aria-label="Move up"
+              aria-label={"Move " + p.name + " up"}
               onClick={() => reposition(i, i - 1)}
             >
               <ChevronUp />
             </button>
             <button
-              aria-label="Move down"
+              aria-label={"Move " + p.name + " down"}
               disabled={i === list.length - 1}
               onClick={() => reposition(i, i + 1)}
             >
@@ -706,7 +768,9 @@ export default function BoardView({
         <div className="row actions">
           {external(p.site, "Open site", true)}
           {!web(p.site) && (view === "Live Projects" || view === "Queue") && (
-            <button onClick={() => detail(p)}>Add site URL</button>
+            <button className="chip" onClick={() => detail(p)}>
+              Add site URL
+            </button>
           )}
           {external(p.link, "Resource")}
         </div>
@@ -735,7 +799,7 @@ export default function BoardView({
           priority
           unoptimized
         />
-        <nav>
+        <nav aria-label="Views">
           {nav.map((t, i) => {
             const I = icons[i];
             return (
@@ -745,14 +809,13 @@ export default function BoardView({
                 onClick={() => {
                   go(t);
                   say("");
-                  if (t === nav[3]) {
-                    choose([]);
-                    filter("");
-                  }
+                  if (t === nav[3]) reset();
+                  if (view !== t) window.scrollTo(0, 0);
                 }}
               >
                 <I />
-                {t}
+                <span className="wide">{t}</span>
+                <span className="narrow">{short[i]}</span>
               </button>
             );
           })}
@@ -776,7 +839,7 @@ export default function BoardView({
             </button>
           </div>
         </div>
-        <div className="row">
+        <div className="row heroActions">
           {cloud && (
             <button
               disabled={busy || !!line.trim()}
@@ -817,8 +880,8 @@ export default function BoardView({
             <option key={p.id} value={p.name + ": "} />
           ))}
         </datalist>
-        <button className="lime" disabled={busy}>
-          Update <ArrowRight />
+        <button className="lime" disabled={busy} aria-label="Update">
+          <span className="wide">Update</span> <ArrowRight />
         </button>
       </form>
       <div className="spread toolbar">
@@ -857,19 +920,12 @@ export default function BoardView({
               </option>
             ))}
           </select>
-          {(chosen.length > 0 || area) && (
-            <button
-              onClick={() => {
-                choose([]);
-                filter("");
-              }}
-            >
-              Clear
-            </button>
-          )}
+          {filtered && <button onClick={reset}>Clear</button>}
         </div>
-        <small role="status">
-          {busy ? "Saving…" : note || list.length + " projects"}
+        <small>
+          {view === "Briefing"
+            ? count(list.length, "project") + " reviewed"
+            : count(list.length, printing ? "print" : "project")}
         </small>
       </div>
       {filters && (
@@ -895,32 +951,39 @@ export default function BoardView({
             {["Add type", "Save view"].map((t, i) => (
               <form
                 key={t}
+                className="row inline"
                 onSubmit={(e) => {
                   const f = e.currentTarget,
                     name = fields(e)("name");
+                  if (!name) return;
                   if (
-                    name &&
-                    !b.types.includes(name) &&
-                    !b.views.some((v) => v.name === name)
+                    b.types.includes(name) ||
+                    b.views.some((v) => v.name === name)
                   )
-                    save(
-                      i
-                        ? {
-                            ...b,
-                            views: [...b.views, { name, area, types: chosen }],
-                          }
-                        : { ...b, types: [...b.types, name] },
-                      "Saved",
-                      () => f.reset(),
+                    return err(
+                      "“" + name + "” is already used. Choose another name.",
                     );
+                  if (i && !filtered)
+                    return err("Choose a type or area before saving a view.");
+                  save(
+                    i
+                      ? {
+                          ...b,
+                          views: [...b.views, { name, area, types: chosen }],
+                        }
+                      : { ...b, types: [...b.types, name] },
+                    "Saved",
+                    () => f.reset(),
+                  );
                 }}
               >
                 <input
                   name="name"
+                  aria-label={i ? "View name" : "Custom type"}
                   placeholder={i ? "View name" : "Custom type"}
                   required
                 />
-                <button>{t}</button>
+                <button className="chip">{t}</button>
               </form>
             ))}
           </div>
@@ -928,7 +991,23 @@ export default function BoardView({
       )}
       {!modal && warning}
       {!list.length ? (
-        <div className="pane">No matching projects in this view.</div>
+        <div className="pane empty">
+          <p>
+            {filtered
+              ? "No projects match these filters in " + view + "."
+              : "Nothing in " + view + " yet."}
+          </p>
+          {filtered ? (
+            <button className="chip" onClick={reset}>
+              Clear filters
+            </button>
+          ) : (
+            <button className="chip" onClick={() => open("create")}>
+              <Plus />
+              {printing ? "Add print" : "New project"}
+            </button>
+          )}
+        </div>
       ) : view === "Briefing" ? (
         <div className="grid4">
           {sequence(b, view).map((title, index) => {
@@ -986,13 +1065,15 @@ export default function BoardView({
             details(selected)
           ) : (
             <>
-              <h2>New project</h2>
+              <h2>{printing ? "Add print" : "New project"}</h2>
               {form()}
             </>
           )}
           {warning}
+          {toast}
         </Dialog>
       )}
+      {!modal && toast}
     </div>
   );
 }

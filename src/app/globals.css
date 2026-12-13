@@ -84,6 +84,11 @@
 }
 
 @layer base {
+  html {
+    background-color: var(--background);
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     background-color: transparent;
     color: var(--text);

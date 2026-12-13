@@ -199,13 +199,14 @@ export default function Cloud() {
           <>
             <h2>Board locked</h2>
             <button
+              className="chip"
               disabled={busy || offline}
               onClick={() => location.reload()}
             >
               Return to sign-in
             </button>
             {offline && (
-              <button disabled={busy} onClick={logout}>
+              <button className="chip" disabled={busy} onClick={logout}>
                 Retry sign-out
               </button>
             )}
@@ -268,6 +269,7 @@ export default function Cloud() {
             )}
             {remote.board && (
               <button
+                className="chip"
                 disabled={busy}
                 onClick={() => {
                   resetReview();
@@ -277,10 +279,14 @@ export default function Cloud() {
                 Back to board
               </button>
             )}
-            <button disabled={busy} onClick={() => location.reload()}>
+            <button
+              className="chip"
+              disabled={busy}
+              onClick={() => location.reload()}
+            >
               Reload existing board
             </button>
-            <button disabled={busy} onClick={logout}>
+            <button className="chip" disabled={busy} onClick={logout}>
               Sign out
             </button>
           </>
@@ -316,6 +322,10 @@ export default function Cloud() {
                 <input
                   name="email"
                   type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   autoComplete="username"
                   required
                 />
@@ -340,7 +350,9 @@ export default function Cloud() {
           <div role="alert">
             {error}{" "}
             {!locked && (
-              <button onClick={() => location.reload()}>Reload</button>
+              <button className="chip" onClick={() => location.reload()}>
+                Reload
+              </button>
             )}
           </div>
         )}

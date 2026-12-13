@@ -18,12 +18,17 @@ export function ThemeToggle() {
   }
 
   return (
-    <div className="flex items-center gap-1 p-1 bg-surface/50 border border-border rounded-full backdrop-blur-sm">
+    <div
+      role="group"
+      aria-label="Theme"
+      className="flex items-center gap-1 p-1 bg-surface/50 border border-border rounded-full backdrop-blur-sm"
+    >
       <button
         onClick={() => setTheme("light")}
+        aria-pressed={theme === "light"}
         className={`p-1.5 rounded-full transition-all duration-200 ${
           theme === "light"
-            ? "bg-primary text-white shadow-sm"
+            ? "bg-primary text-primary-foreground shadow-sm"
             : "text-text-muted hover:text-text hover:bg-white/10"
         }`}
         aria-label="Light mode"
@@ -32,9 +37,10 @@ export function ThemeToggle() {
       </button>
       <button
         onClick={() => setTheme("system")}
+        aria-pressed={theme === "system"}
         className={`p-1.5 rounded-full transition-all duration-200 ${
           theme === "system"
-            ? "bg-primary text-white shadow-sm"
+            ? "bg-primary text-primary-foreground shadow-sm"
             : "text-text-muted hover:text-text hover:bg-white/10"
         }`}
         aria-label="System mode"
@@ -43,9 +49,10 @@ export function ThemeToggle() {
       </button>
       <button
         onClick={() => setTheme("dark")}
+        aria-pressed={theme === "dark"}
         className={`p-1.5 rounded-full transition-all duration-200 ${
           theme === "dark"
-            ? "bg-primary text-white shadow-sm"
+            ? "bg-primary text-primary-foreground shadow-sm"
             : "text-text-muted hover:text-text hover:bg-white/10"
         }`}
         aria-label="Dark mode"
