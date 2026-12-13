@@ -1,3 +1,4 @@
+import { stores } from "./storeStatus";
 import { z } from "zod";
 import { projectLinks, repoRoot } from "./projectLinks";
 import type { Board, Project } from "./tracker";
@@ -7,6 +8,7 @@ const keys = ["repo", "branch", "hosting", "supabase", "site", "last"] as const;
 export const tracking = z.strictObject({
   id: z.uuid(),
   scope,
+  stores: stores.optional(),
   seq: z.number().int().positive(),
   managed: z.array(z.enum(keys)).max(keys.length),
   manual: z.array(z.enum(keys)).max(keys.length),
@@ -156,6 +158,7 @@ export function applyEvent(b: Board, e: ActivityEvent) {
     seq: e.seq,
     managed: [...managed],
     manual: p.tracking?.manual || [],
+    ...(p.tracking?.stores ? { stores: p.tracking.stores } : {}),
   };
   return created ? "created" : "updated";
 }

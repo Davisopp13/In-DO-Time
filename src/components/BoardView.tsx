@@ -1,4 +1,5 @@
 "use client";
+import { StoreStatus } from "./StoreStatus";
 import { useEffect, useState, useRef, FormEvent, ReactNode } from "react";
 import { LinksButton } from "./ProjectLinks";
 import Reorder from "./Reorder";
@@ -663,6 +664,7 @@ export default function BoardView({
         {tab === tabs[0] ? (
           <>
             <p>{p.last}</p>
+            <StoreStatus p={p} detail />
             <button className="next" onClick={() => show(tabs[1])}>
               <small>RESUME</small>
               <span>
@@ -814,6 +816,7 @@ export default function BoardView({
           </button>
         </h2>
         <p>{p.last}</p>
+        <StoreStatus p={p} />
         <button className="next" onClick={() => detail(p, tabs[1])}>
           <small>NEXT STEP</small>
           <span>

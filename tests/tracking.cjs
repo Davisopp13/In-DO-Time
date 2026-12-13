@@ -119,3 +119,60 @@ if (fs.existsSync("src/lib/localActivity.ts")) {
 console.log(
   "Automatic tracking, deduplication, manual edits and boundaries passed",
 );
+const { applyStore, storeEvent } = req("./src/lib/storeStatus.ts");
+const app = storeEvent.parse({
+  action: "store",
+  id: e.id,
+  provider: "apple",
+  at: "2026-01-01T00:00:00Z",
+  data: {
+    version: "1.2",
+    store: "IN_REVIEW",
+    build: "45",
+    internal: "IN_BETA_TESTING",
+    external: "BETA_REJECTED",
+  },
+});
+const google = storeEvent.parse({
+  ...app,
+  provider: "play",
+  data: { track: "internal", states: ["PUBLISHED"] },
+});
+assert.equal(applyStore(b, { ...app, id: c.id }), "conflict");
+assert.equal(applyStore(b, { ...app, id: device.id }), "conflict");
+assert.equal(applyStore(b, { ...app, id: crypto.randomUUID() }), "conflict");
+assert.equal(applyStore(pinned, app), "updated");
+assert.equal(applyStore(pinned, google), "updated");
+assert.equal(applyStore(pinned, app), "duplicate");
+assert.equal(updated.live, false);
+assert.equal(updated.status, "Building");
+assert.ok(checkedBoard(pinned));
+assert.equal(
+  applyEvent(pinned, { ...event, seq: 4, commits: ["c".repeat(12)] }),
+  "updated",
+);
+assert.deepEqual(updated.tracking.stores.play.data, google.data);
+const manual = structuredClone(pinned);
+delete manual.projects[0].tracking.stores;
+assert.ok(protectTracking(pinned, manual));
+assert.deepEqual(manual.projects[0].tracking.stores.apple.data, app.data);
+assert.equal(
+  applyStore(pinned, { ...app, at: "2026-01-02T00:00:00Z", data: "failed" }),
+  "updated",
+);
+assert.equal(updated.tracking.stores.apple.checked, app.at);
+assert.equal(
+  applyStore(pinned, { ...app, at: "2026-01-03T00:00:00Z", data: null }),
+  "updated",
+);
+assert(!updated.tracking.stores.apple);
+assert.ok(checkedBoard(pinned));
+for (const invalid of [
+  { ...app, token: "example" },
+  { ...app, data: { ...app.data, version: "secret" } },
+  { ...google, data: { track: "internal", states: ["LIVE"] } },
+])
+  assert(!storeEvent.safeParse(invalid).success);
+console.log(
+  "Store metadata, access isolation, conflict, status preservation, failure and unpair passed",
+);

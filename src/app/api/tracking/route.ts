@@ -1,3 +1,4 @@
+import { storeEvent, applyStore } from "@/lib/storeStatus";
 import { NextRequest, NextResponse } from "next/server";
 import {
   createCipheriv,
@@ -16,7 +17,8 @@ const session = z.strictObject({
   expires: z.number().int().positive(),
 });
 const event = activityEvent.refine((v) => v.scope !== "device");
-const op = z.discriminatedUnion("action", [
+const op = z.union([
+  storeEvent,
   z.strictObject({
     action: z.literal("connect"),
     email: z.email().max(320),
@@ -121,7 +123,10 @@ export async function POST(req: NextRequest) {
     const before = await store.read();
     if (!before) return reply(409, "setup", ticket);
     const next = structuredClone(before);
-    const result = applyEvent(next, body.event);
+    const result =
+      body.action === "store"
+        ? applyStore(next, body)
+        : applyEvent(next, body.event);
     if (result === "conflict") return reply(409, "ambiguous", ticket);
     if (result !== "duplicate") {
       if (!checkedBoard(next)) return reply(422, "invalid", ticket);

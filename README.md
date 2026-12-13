@@ -32,3 +32,9 @@ The tracking route accepts narrow project events from the owner’s connected Ma
 Personal cards preserve manual values. Client cards show verified project metadata and short commit IDs only. Employer and unclassified projects are excluded. Local means an undeployed project without a site or hosting or database dashboard. A connected site does not change publication or workflow status automatically.
 
 Run node --test tests/*.cjs tests/*.mjs to check the event rules, link validation and icon discovery.
+
+## Optional store checks
+
+Reopen Project Tracking on the Mac after connecting and syncing an eligible personal project. In App stores, select the tracked project and explicitly authorize each app. Apple checks the exact app ID and bundle ID, the most recently created iOS version and latest uploaded iOS TestFlight build. Google checks one selected package and track using the release list API. A published track may have a paused or partial rollout. Neither result changes Live, status, project links or plans.
+
+Only the Mac communicates with the stores. Paired checks run independently of coding sessions every six hours while connected and awake. Refresh queues a check on the next timer run. Unpair removes the local key and queues status removal. Failed checks mark the previous result as last known. Reload the board after sync. No database change or hosting credentials are required. The Mac importer must understand store metadata before importing later batches.
