@@ -22,3 +22,13 @@ Choose Links on a card or its Overview. Use Add links or Edit links, then Save l
 The Mac folder is optional and specific to the current browser profile and site origin. It is never sent to the board or read from disk by the app. AES-GCM ciphertext is stored on the device, with an owner-bound key derived on demand after authorization. Clearing site data, switching profiles or rotating the server cookie key can require re-entry. Copy path puts text on the system clipboard only when requested.
 
 No database migration is required. Keep the Mac cloud importer on a version that accepts optional project links before importing into a board containing them. Older strict clients can refuse a newer board. Do not reset the board to work around this. Run the validation tests with Node 24 using `node --test tests/*.mjs`.
+
+## Automatic project activity
+
+Use the separate Mac Project Tracking shortcut to connect the existing confirmed owner after creating a private board. Review the two In DO Time hooks in Codex using /hooks and start a new Claude Code session. Use the shortcut to check last activity, pause collection and delivery, or disconnect. Browser login, observations and tracking are independent. The signed-in board shows changes on reload.
+
+The tracking route accepts narrow project events from the owner’s connected Mac. It checks the owner and board revision, rejects device-only events and returns no board contents. The scoped ticket seals a separate refreshable session using a purpose-specific key. Rotating the server key requires reconnecting. There is no schema migration. Use a tracking-aware build for later imports or rollback once tracked cards exist.
+
+Personal cards preserve manual values. Client cards show verified project metadata and short commit IDs only. Employer and unclassified projects are excluded. Local means an undeployed project without a site or hosting or database dashboard. A connected site does not change publication or workflow status automatically.
+
+Run node --test tests/*.cjs tests/*.mjs to check the event rules, link validation and icon discovery.

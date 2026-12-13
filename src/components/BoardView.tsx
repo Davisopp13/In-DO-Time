@@ -230,6 +230,8 @@ export default function BoardView({
     change: (copy: Project) => void,
     done?: () => void,
   ) {
+    if (p.tracking?.scope === "client")
+      return err("Client cards accept verified project metadata only.");
     const copy = structuredClone(p);
     try {
       change(copy);
@@ -436,9 +438,9 @@ export default function BoardView({
           />
         </label>
         <small>
-          The board checks the public site for its app icon after saving.
-          Personal work only. Keep client and employer information in approved
-          systems.
+          The board checks the public site for its app icon after saving. Use
+          personal details only. Client tracking is limited to verified project
+          metadata. Keep employer work outside this board.
         </small>
         <button disabled={busy} className="lime">
           {p ? "Save changes" : "Add project"}
@@ -609,6 +611,33 @@ export default function BoardView({
     );
   }
   function details(p: Project) {
+    if (p.tracking?.scope === "client")
+      return (
+        <>
+          <small>Client · DO Code Lab</small>
+          <h2>{p.name}</h2>
+          <p>
+            Project metadata only. No files, messages, briefs or client records.
+          </p>
+          {external(p.site, "Open site", true)}
+          {external(p.links?.repo || "", "GitHub repository")}
+          {p.links?.repo &&
+            p.links.branch &&
+            external(p.links.repo + "/tree/" + p.links.branch, p.links.branch)}
+          {external(p.links?.hosting || "", "Hosting dashboard")}
+          {external(p.links?.supabase || "", "Supabase dashboard")}
+          <h3>Activity</h3>
+          {p.history.map((h, i) => (
+            <div key={i}>
+              <small>
+                {date(h.at)} · {h.source}
+              </small>
+              {h.text}
+            </div>
+          ))}
+        </>
+      );
+
     return (
       <>
         <small>
@@ -743,6 +772,8 @@ export default function BoardView({
             "Milestone",
             "Print",
             "Report",
+            "Commit",
+            "Tracking",
           ].includes(x.kind),
         ) || p.history[0],
       steps = p.plans[0]?.steps;
@@ -758,7 +789,20 @@ export default function BoardView({
               move={(to) => reposition(i, to)}
             />
             <small>
-              <Icon /> {p.type}
+              <Icon />{" "}
+              {p.tracking?.scope === "client"
+                ? "Client · "
+                : p.tracking?.scope === "device"
+                  ? "Mac only · "
+                  : ""}
+              {p.tracking &&
+              p.tracking.scope !== "device" &&
+              !p.site &&
+              !p.links?.hosting &&
+              !p.links?.supabase
+                ? "Local · "
+                : ""}
+              {p.type}
             </small>
           </div>
           <span className={"status " + p.status}>{p.status}</span>
@@ -838,19 +882,33 @@ export default function BoardView({
         )}
         <div className="row actions">
           {external(p.site, "Open site", true)}
-          {!web(p.site) && (view === "Live Projects" || view === "Queue") && (
+          {p.tracking?.scope !== "client" &&
+            !web(p.site) &&
+            (view === "Live Projects" || view === "Queue") && (
+              <button className="chip" onClick={() => detail(p)}>
+                Add site URL
+              </button>
+            )}
+          {p.tracking?.scope === "client" ? (
             <button className="chip" onClick={() => detail(p)}>
-              Add site URL
+              Links
             </button>
+          ) : (
+            linksButton(p)
           )}
-          {linksButton(p)}
         </div>
         <footer>
           <small>
             {date(h.at)} · {h.source}
           </small>
-          <button aria-label={"Update " + p.name} onClick={() => detail(p)}>
-            <PenLine /> Update
+          <button
+            aria-label={
+              (p.tracking?.scope === "client" ? "Activity " : "Update ") +
+              p.name
+            }
+            onClick={() => detail(p)}
+          >
+            <PenLine /> {p.tracking?.scope === "client" ? "Activity" : "Update"}
           </button>
         </footer>
       </article>
@@ -933,8 +991,8 @@ export default function BoardView({
       )}
       {cloud && (
         <p className="syncNotice">
-          Cloud changes save to this account. Use personal information only.
-          Local files, work links and agent reports stay on the Mac.
+          Private cloud · Personal projects and client metadata only. Local
+          files and prompts stay on the Mac. Employer work is excluded.
         </p>
       )}
       <form className="quick pane" onSubmit={quick}>

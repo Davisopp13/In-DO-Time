@@ -32,6 +32,7 @@ export type Plan = {
   at: string;
 };
 export type Project = {
+  tracking?: import("./tracking").Tracking;
   links?: import("./projectLinks").ProjectLinks;
   id: string;
   name: string;

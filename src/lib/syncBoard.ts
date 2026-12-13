@@ -1,3 +1,4 @@
+import { tracking, activityEvent } from "./tracking";
 import { projectLinks } from "./projectLinks";
 import { validOrders } from "./order";
 import { z } from "zod";
@@ -35,28 +36,36 @@ const plan = z.strictObject({
 const activity = z.strictObject({
   at,
   kind: label,
-  source: z.enum(["Davis", "Reviewed import"]),
+  source: z.enum(["Davis", "Reviewed import", "Codex", "Claude Code"]),
   text,
   step: text.optional(),
   url: site.optional(),
   resolved: z.boolean().optional(),
 });
-const card = z.strictObject({
-  id: z.uuid(),
-  name: label,
-  type: label,
-  area: z.enum(["Personal", "DO Code Lab"]),
-  status: z.enum(states),
-  last: text,
-  next: text,
-  site,
-  link: site,
-  links: projectLinks.optional(),
-  live: z.boolean(),
-  original: label.optional(),
-  plans: z.array(plan).max(200),
-  history: z.array(activity).min(1).max(3000),
-});
+const card = z
+  .strictObject({
+    id: z.uuid(),
+    name: z.union([label, activityEvent.shape.name]),
+    type: label,
+    area: z.enum(["Personal", "DO Code Lab"]),
+    status: z.enum(states),
+    last: text,
+    next: text,
+    site,
+    link: site,
+    links: projectLinks.optional(),
+    tracking: tracking.refine((t) => t.scope !== "device").optional(),
+    live: z.boolean(),
+    original: label.optional(),
+    plans: z.array(plan).max(200),
+    history: z.array(activity).min(1).max(3000),
+  })
+  .refine((p) =>
+    p.tracking?.scope === "client"
+      ? p.area === "DO Code Lab" &&
+        activityEvent.shape.name.safeParse(p.name).success
+      : label.safeParse(p.name).success,
+  );
 const format = z.strictObject({
   orders: z.record(z.string(), z.array(z.string().max(64)).max(500)).optional(),
   revision: z.number().int().nonnegative(),

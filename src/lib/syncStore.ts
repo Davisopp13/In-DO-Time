@@ -1,3 +1,4 @@
+import { protectTracking } from "./tracking";
 import type { Board } from "./tracker";
 import { checkedBoard } from "./syncBoard";
 import { createClient } from "@supabase/supabase-js";
@@ -51,6 +52,22 @@ export function service(url: string, key: string) {
         );
       return {
         token: data.session.access_token,
+        refresh: data.session.refresh_token,
+        expires: data.session.expires_at!,
+      };
+    },
+    async renew(refresh: string) {
+      const { data, error } = await client.auth.refreshSession({
+        refresh_token: refresh,
+      });
+      if (error || !data.session)
+        throw new SyncError(
+          error?.status && error.status >= 500 ? 503 : 401,
+          "Reconnect tracking.",
+        );
+      return {
+        token: data.session.access_token,
+        refresh: data.session.refresh_token,
         expires: data.session.expires_at!,
       };
     },
@@ -106,12 +123,12 @@ export function service(url: string, key: string) {
           if (error || data?.revision !== 0) throw retry();
           return b;
         },
-        async save(input: unknown, snapshot?: Board) {
+        async save(input: unknown, snapshot?: Board, eventWrite = false) {
           const b = checkedBoard(input);
           if (!b)
             throw new SyncError(
               400,
-              "Check for restricted data, private URLs or unsupported fields. Only personal cloud data is allowed.",
+              "Check for restricted data, private URLs or unsupported fields. Use personal details or verified client metadata only.",
             );
           const revision = b.revision;
           const before = snapshot ?? (await this.read());
@@ -120,6 +137,11 @@ export function service(url: string, key: string) {
             before.projects.some((p) => !b.projects.some((q) => p.id === q.id))
           )
             throw new SyncError(400, "Existing projects must be retained.");
+          if (!eventWrite && !protectTracking(before, b))
+            throw new SyncError(
+              400,
+              "Client cards accept verified project metadata only.",
+            );
           b.revision++;
           const { data, error } = await db
             .from("private_tracker")
