@@ -1017,3 +1017,8 @@ dialog .toast {
 .rc-body small,.rc-metrics small{letter-spacing:normal;text-transform:none;font-size:.8rem}
 .rc summary{scroll-margin-top:56px}
 .rc>summary{padding-right:44px}
+
+.rc-handoff{display:grid;gap:10px}
+.desk .rc-launch{background:#b5f34e;color:#182409;display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 15px;border-radius:14px;font-weight:700;text-decoration:none}
+.rc .rc-launch svg{color:inherit}
+.rc-launch:focus-visible{outline:3px solid var(--accent-ink);outline-offset:3px}

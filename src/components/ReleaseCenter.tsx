@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { Project } from "../lib/tracker";
 import {
   Rocket,
@@ -32,6 +33,41 @@ const actions = [
     "Request public distribution only for an approved version in Pending Developer Release.",
   ],
 ] as const;
+function Handoff({ project }: { project: string }) {
+  const [mac, setMac] = useState(false);
+  useEffect(
+    () =>
+      setMac(/^Mac/.test(navigator.platform) && navigator.maxTouchPoints === 0),
+    [],
+  );
+  return (
+    <div className="rc-handoff">
+      {mac ? (
+        <a
+          href="indotime-release://open"
+          referrerPolicy="no-referrer"
+          rel="noreferrer"
+          className="rc-launch"
+        >
+          <Rocket size={16} aria-hidden />
+          Open Release Center on Mac
+        </a>
+      ) : (
+        <strong>Continue on your Mac</strong>
+      )}
+      <div className="rc-help">
+        <ShieldCheck size={18} aria-hidden />
+        <span>
+          {mac
+            ? "Choose the app and action on your Mac. If the launcher doesn’t open, use "
+            : "Release actions require local approval. On your Mac, use "}
+          Finder → Go → Home → Applications →{" "}
+          <b>In DO Time Release Center.command</b>. Select {project}.
+        </span>
+      </div>
+    </div>
+  );
+}
 export default function ReleaseCenter({
   p,
   detail,
@@ -142,13 +178,7 @@ export default function ReleaseCenter({
             )}
           </>
         )}
-        <div className="rc-help">
-          <ShieldCheck size={18} aria-hidden />
-          <span>
-            On your Mac, open Finder → Go → Home → Applications. Launch <b>In DO Time Release Center</b> and
-            choose {p.name}. Only your Mac can authorize changes.
-          </span>
-        </div>
+        <Handoff project={p.name} />
         {actions.map(([Icon, name, desc]) => (
           <details className="rc-action" key={name}>
             <summary>
