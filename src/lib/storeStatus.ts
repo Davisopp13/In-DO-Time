@@ -46,7 +46,21 @@ const beta = z.enum([
   "BETA_APPROVED",
   "NOT_APPLICABLE",
 ]);
+const count = z.number().int().min(0).max(2147483647);
 const apple = z.strictObject({
+  release: z.enum(["MANUAL", "AFTER_APPROVAL", "SCHEDULED"]).optional(),
+  feedback: z
+    .union([
+      z.strictObject({ state: z.enum(["empty", "unavailable"]) }),
+      z.strictObject({
+        state: z.literal("active"),
+        build: version,
+        version: version.optional(),
+        crashes: count.optional(),
+        screens: count.optional(),
+      }),
+    ])
+    .optional(),
   store: state,
   version: version.optional(),
   build: version.optional(),

@@ -1,3 +1,4 @@
+import ReleaseCenter from "./ReleaseCenter";
 import type { Project } from "../lib/tracker";
 function label(v: string) {
   return v === "NONE"
@@ -29,7 +30,7 @@ export function StoreStatus({
   detail?: boolean;
 }) {
   const { apple: a, play: g } = p.tracking?.stores || {};
-  if (!a && !g) return null;
+  if (!a && !g) return <ReleaseCenter detail={detail} p={p} />;
   return (
     <section
       aria-label="Store checks"
@@ -59,6 +60,7 @@ export function StoreStatus({
           {stamp(g)}
         </div>
       )}
+      <ReleaseCenter detail={detail} p={p} />
       {detail && (
         <small>
           {a && "Latest iOS version and latest uploaded build. "}

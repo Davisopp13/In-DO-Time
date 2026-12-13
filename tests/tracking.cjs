@@ -176,3 +176,41 @@ for (const invalid of [
 console.log(
   "Store metadata, access isolation, conflict, status preservation, failure and unpair passed",
 );
+const rc = {
+  ...app,
+  at: "2026-01-04T00:00:00Z",
+  data: {
+    ...app.data,
+    release: "MANUAL",
+    feedback: {
+      state: "active",
+      version: "1.2",
+      build: "43",
+      crashes: 2,
+      screens: 0,
+    },
+  },
+};
+assert.ok(storeEvent.safeParse(rc).success);
+assert.equal(applyStore(pinned, rc), "updated");
+assert.ok(checkedBoard(pinned));
+for (const extra of [
+  { email: "fake" },
+  { log: "trace" },
+  { url: "https://example.test" },
+  { crashes: -1 },
+  { screens: 1.5 },
+  { comment: "tester" },
+]) {
+  assert(
+    !storeEvent.safeParse({
+      ...rc,
+      data: { ...rc.data, feedback: { ...rc.data.feedback, ...extra } },
+    }).success,
+  );
+}
+for (const action of ["release", "submit", "upload", "publish"])
+  assert(!storeEvent.safeParse({ ...rc, action }).success);
+console.log(
+  "Only aggregate feedback data is accepted. Remote actions rejected.",
+);
