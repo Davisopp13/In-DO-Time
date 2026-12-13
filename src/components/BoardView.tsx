@@ -40,7 +40,7 @@ import {
 } from "@/lib/tracker";
 import { ProjectFields } from "@/components/ProjectFields";
 import { modelPage } from "@/lib/modelPage";
-import { Mark } from "@/components/ProjectImage";
+import { Mark, createIconLoader } from "@/components/ProjectImage";
 import "@/app/board.css";
 
 const nav = [
@@ -110,6 +110,7 @@ export default function BoardView({
     logout: () => void;
   };
 }) {
+  const [loadIcon] = useState(createIconLoader);
   const [board, set] = useState<Board>(cloud.initial),
     [error, err] = useState(""),
     [busy, lock] = useState(false);
@@ -350,6 +351,7 @@ export default function BoardView({
           <input name="site" placeholder="https://" defaultValue={p?.site} />
         </label>
         <small>
+          The board checks the public site for its app icon after saving.
           Personal work only. Keep client and employer information in approved
           systems.
         </small>
@@ -502,7 +504,7 @@ export default function BoardView({
           {p.area} / {p.type}
         </small>
         <div className="row">
-          <Mark p={p} />
+          <Mark key={p.site} p={p} load={loadIcon} />
           <h2>{p.name}</h2>
         </div>
         <div className="row">
@@ -634,7 +636,7 @@ export default function BoardView({
         </div>
         <h2 className="projectTitle">
           <button onClick={() => detail(p)}>
-            <Mark p={p} />
+            <Mark key={p.site} p={p} load={loadIcon} />
             <span>{p.name}</span>
           </button>
         </h2>

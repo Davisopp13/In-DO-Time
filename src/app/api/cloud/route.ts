@@ -1,3 +1,4 @@
+import { siteIcon } from "@/lib/siteIcon";
 import { NextRequest, NextResponse } from "next/server";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { blankCloud } from "@/lib/syncBoard";
@@ -119,6 +120,19 @@ export async function POST(req: NextRequest) {
       if (credentials) await api.logout(token).catch(() => {});
       throw error;
     });
+    if (action === "icon") {
+      const board = await store.read();
+      const project = board?.projects.find((p) => p.id === data.id);
+      if (
+        !project ||
+        !project.site ||
+        project.site !== data.site ||
+        !["Personal", "DO Code Lab"].includes(project.area) ||
+        "picture" in project
+      )
+        return response({});
+      return response({ image: await siteIcon(project.site) });
+    }
     if (login || action === "read") {
       const board = await store.read();
       const r = response({ board, local, expires });
