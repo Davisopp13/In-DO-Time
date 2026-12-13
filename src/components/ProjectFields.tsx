@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Project, types } from "@/lib/tracker";
 import { modelPage } from "@/lib/modelPage";
 export function ProjectFields({
@@ -16,6 +16,7 @@ export function ProjectFields({
   const [type, select] = useState(initial),
     [link, set] = useState(p?.link || ""),
     print = type === types[2];
+  useLayoutEffect(() => set(p?.link || ""), [p?.link]);
   return (
     <>
       <label>

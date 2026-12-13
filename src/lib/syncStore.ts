@@ -77,6 +77,7 @@ export function service(url: string, key: string) {
       if (allow.error || allow.data !== true) throw denied();
       const owner = user.id;
       return {
+        owner,
         async read() {
           const { data, error } = await db
             .from("private_tracker")

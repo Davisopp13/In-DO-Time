@@ -1,3 +1,4 @@
+import { projectLinks } from "./projectLinks";
 import { validOrders } from "./order";
 import { z } from "zod";
 import { types, states, type Board, type Project } from "./tracker";
@@ -11,7 +12,7 @@ const text = z
   .max(16000)
   .refine((s) => !restricted.test(s));
 const label = text.refine((s) => !!s.trim() && s.length <= 250);
-const site = z
+export const site = z
   .string()
   .max(500)
   .refine(
@@ -50,6 +51,7 @@ const card = z.strictObject({
   next: text,
   site,
   link: site,
+  links: projectLinks.optional(),
   live: z.boolean(),
   original: label.optional(),
   plans: z.array(plan).max(200),

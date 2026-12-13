@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef, FormEvent, ReactNode } from "react";
+import { LinksButton } from "./ProjectLinks";
 import Reorder from "./Reorder";
 import { sequence, sortedProjects, reordered, sections } from "@/lib/order";
 import Image from "next/image";
@@ -207,7 +208,7 @@ export default function BoardView({
     err("");
   }
   async function save(next: Board, message = "Saved", done?: () => void) {
-    if (busy) return;
+    if (busy) return false;
     lock(true);
     err("");
     say("");
@@ -215,9 +216,11 @@ export default function BoardView({
       set(await cloud.save(next));
       say(message);
       done?.();
+      return true;
     } catch (e) {
       setError((e as Error).message);
       fail(true);
+      return false;
     } finally {
       lock(false);
     }
@@ -425,7 +428,12 @@ export default function BoardView({
         </label>
         <label>
           Public website URL
-          <input name="site" placeholder="https://" defaultValue={p?.site} />
+          <input
+            key={p?.site}
+            name="site"
+            placeholder="https://"
+            defaultValue={p?.site}
+          />
         </label>
         <small>
           The board checks the public site for its app icon after saving.
@@ -579,6 +587,27 @@ export default function BoardView({
       </>
     );
   }
+  function linksButton(p: Project) {
+    return (
+      <LinksButton
+        p={p}
+        load={loadIcon}
+        busy={busy}
+        error={error}
+        save={(values) =>
+          save(
+            {
+              ...b,
+              projects: b.projects.map((item) =>
+                item.id === p.id ? { ...item, ...values } : item,
+              ),
+            },
+            "Links saved",
+          )
+        }
+      />
+    );
+  }
   function details(p: Project) {
     return (
       <>
@@ -613,7 +642,7 @@ export default function BoardView({
             </button>
             <div className="row">
               {external(p.site, "Open site", true)}
-              {external(p.link, "Resource")}
+              {linksButton(p)}
             </div>
             <form
               onSubmit={(e) => {
@@ -814,7 +843,7 @@ export default function BoardView({
               Add site URL
             </button>
           )}
-          {external(p.link, "Resource")}
+          {linksButton(p)}
         </div>
         <footer>
           <small>

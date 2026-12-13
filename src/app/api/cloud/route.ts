@@ -1,6 +1,11 @@
 import { siteIcon } from "@/lib/siteIcon";
 import { NextRequest, NextResponse } from "next/server";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import {
+  hkdfSync,
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+} from "node:crypto";
 import { blankCloud } from "@/lib/syncBoard";
 
 import { service, SyncError, conflict } from "@/lib/syncStore";
@@ -120,6 +125,18 @@ export async function POST(req: NextRequest) {
       if (credentials) await api.logout(token).catch(() => {});
       throw error;
     });
+    if (action === "folderKey") {
+      // Domain separated, owner-bound key. Neither the session key nor the path
+      // crosses this boundary. The derived key is never written to browser storage.
+      const bytes = hkdfSync(
+        "sha256",
+        key,
+        store.owner,
+        "idt-folder-v1:" + origin,
+        32,
+      );
+      return response({ key: Buffer.from(bytes).toString("base64") });
+    }
     if (action === "icon") {
       const board = await store.read();
       const project = board?.projects.find((p) => p.id === data.id);
