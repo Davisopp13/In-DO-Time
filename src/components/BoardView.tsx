@@ -169,7 +169,35 @@ export default function BoardView({
       matches(p, view),
   );
   const printing = view === nav[3];
+  // Keep unsaved text only in the mounted form. A session lock still clears it.
+  const entryForm = useRef<HTMLFormElement>(null);
+  function hasDraft() {
+    const form = entryForm.current;
+    if (!form) return false;
+    const data = new FormData(form);
+    return !!(data.get("text") || data.get("url"));
+  }
+  useEffect(() => {
+    if (!modal) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!hasDraft()) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [modal]);
+  function canLeaveEntry() {
+    if (!hasDraft()) return true;
+    if (busy) return false;
+    return window.confirm(
+      tab === tabs[1]
+        ? "Discard this unsaved brief? Choose Cancel to keep editing."
+        : "Discard this unsaved activity entry? Choose Cancel to keep editing.",
+    );
+  }
   function close() {
+    if (!canLeaveEntry()) return;
     open("");
     err("");
   }
@@ -563,7 +591,13 @@ export default function BoardView({
         </div>
         <div className="row tabs">
           {tabs.map((t) => (
-            <button key={t} aria-pressed={tab === t} onClick={() => show(t)}>
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              onClick={() => {
+                if (t !== tab && canLeaveEntry()) show(t);
+              }}
+            >
               {t}
             </button>
           ))}
@@ -603,6 +637,9 @@ export default function BoardView({
           <>
             {tab === tabs[1] && plans(p)}
             <form
+              key={tab}
+              ref={entryForm}
+              autoComplete="off"
               className="stack"
               onSubmit={(e) => {
                 const f = e.currentTarget,
@@ -635,12 +672,17 @@ export default function BoardView({
               )}
               <textarea
                 name="text"
+                readOnly={busy}
                 placeholder={
                   tab === tabs[1] ? "Write or paste a brief" : "What happened?"
                 }
               />
-              <input name="url" placeholder="Optional https:// link" />
-              <button className="lime">
+              <input
+                name="url"
+                readOnly={busy}
+                placeholder="Optional https:// link"
+              />
+              <button disabled={busy} className="lime">
                 {tab === tabs[1] ? "Save brief" : "Add entry"}
               </button>
             </form>
