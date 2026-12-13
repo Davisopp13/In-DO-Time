@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-@plugin "tailwindcss-animate";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -27,31 +26,32 @@
   /* Pill shape */
   --radius-card: 1.5rem;
   /* rounded-3xl */
-  --shadow-card: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+  --shadow-card:
+    0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
 }
 
 /* Base Variables - Light Mode Default */
 :root {
   /* Fern Green Brand - Light Mode */
-  --primary: #65A30D;
+  --primary: #65a30d;
   /* Slightly darker for contrast on light */
-  --primary-foreground: #FFFFFF;
+  --primary-foreground: #ffffff;
 
-  --surface: #FFFFFF;
-  --surface-foreground: #0F172A;
+  --surface: #ffffff;
+  --surface-foreground: #0f172a;
 
-  --accent: #84CC16;
-  --accent-foreground: #0F172A;
+  --accent: #84cc16;
+  --accent-foreground: #0f172a;
 
-  --text: #0F172A;
+  --text: #0f172a;
   --text-muted: #475569;
 
-  --border: #E2E8F0;
-  --background: #F8FAFC;
-  --ring: #84CC16;
+  --border: #e2e8f0;
+  --background: #f8fafc;
+  --ring: #84cc16;
 
   /* Background variables */
-  --bg-image: url('/mountain-light-bg.jpg');
+  --bg-image: url("/mountain-light-bg.jpg");
   --bg-overlay-top: rgba(248, 250, 252, 0.72);
   --bg-overlay-bottom: rgba(248, 250, 252, 0.94);
 
@@ -61,24 +61,24 @@
 /* Dark Mode Overrides */
 .dark {
   /* Fern Green Brand - Dark Mode (Original) */
-  --primary: #84CC16;
-  --primary-foreground: #0F172A;
+  --primary: #84cc16;
+  --primary-foreground: #0f172a;
 
   --surface: rgba(30, 41, 59, 0.4);
-  --surface-foreground: #F3F4F6;
+  --surface-foreground: #f3f4f6;
 
-  --accent: #84CC16;
-  --accent-foreground: #0F172A;
+  --accent: #84cc16;
+  --accent-foreground: #0f172a;
 
-  --text: #F3F4F6;
-  --text-muted: #94A3B8;
+  --text: #f3f4f6;
+  --text-muted: #94a3b8;
 
   --border: rgba(255, 255, 255, 0.1);
-  --background: #0F172A;
-  --ring: #84CC16;
+  --background: #0f172a;
+  --ring: #84cc16;
 
   /* Background variables */
-  --bg-image: url('/mountain-bg.jpg');
+  --bg-image: url("/mountain-bg.jpg");
   --bg-overlay-top: rgba(15, 23, 42, 0.85);
   --bg-overlay-bottom: rgba(15, 23, 42, 0.95);
 }
@@ -92,7 +92,9 @@
     position: relative;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
   }
 
   /* Fixed Mountain Background with Overlay */
@@ -106,7 +108,11 @@
     width: 100%;
     height: 100%;
     background:
-      linear-gradient(to bottom, var(--bg-overlay-top), var(--bg-overlay-bottom)),
+      linear-gradient(
+        to bottom,
+        var(--bg-overlay-top),
+        var(--bg-overlay-bottom)
+      ),
       var(--bg-image) center center / cover no-repeat;
     z-index: -50;
     pointer-events: none;

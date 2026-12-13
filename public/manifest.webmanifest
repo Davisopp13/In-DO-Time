@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "In DO Time",
+  "short_name": "In DO Time",
+  "description": "Private project dashboard",
+  "start_url": "/?launch",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#132138",
+  "theme_color": "#132138",
+  "icons": [
+    { "src": "/idt-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/idt-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
