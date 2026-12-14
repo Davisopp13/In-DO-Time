@@ -67,6 +67,21 @@ export function ProjectFields({
           </select>
         </label>
       </div>
+      <details className="typeGuide">
+        <summary>Which type should I choose?</summary>
+        <div>
+          <p>Choose by purpose. A PWA can be a website or an app.</p>
+          <ul>
+            <li><b>Websites</b> are mainly for reading or browsing.</li>
+            <li><b>Apps</b> help people do a task, even if they only run locally.</li>
+            <li><b>Software &amp; tools</b> covers utilities, scripts and automation.</li>
+            <li><b>Games</b> stay games on any platform.</li>
+            <li><b>3D printing</b> is for models and print jobs.</li>
+            <li><b>Hardware &amp; electronics</b> is for physical devices and circuits.</li>
+            <li>Choose <b>Personal / other</b> when none of these fit.</li>
+          </ul>
+        </div>
+      </details>
       <label>
         {print ? "Model page URL" : "Repo or resource URL"}
         <input

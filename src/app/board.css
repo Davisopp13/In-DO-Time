@@ -1118,3 +1118,21 @@ dialog .toast {
   .desk .macTools > button { padding-inline: 7px; gap: 5px; }
 }
 .desk .importHelp summary { margin-bottom: 0; padding-block: 8px; }
+
+.desk .typeGuide summary {
+  width: fit-content;
+  margin: 0;
+  padding: 7px 0;
+  font-size: 14px;
+  color: var(--accent-ink);
+}
+.typeGuide > div {
+  background: var(--soft);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.desk .typeGuide p { margin: 0 0 6px; }
+.typeGuide ul { margin: 0; padding-left: 18px; list-style: disc; }
+.typeGuide li + li { margin-top: 4px; }
