@@ -1,4 +1,5 @@
 "use client";
+import { MacTools, SyncFooter } from "./MacTools";
 import { StoreStatus } from "./StoreStatus";
 import { useEffect, useState, useRef, FormEvent, ReactNode } from "react";
 import { LinksButton } from "./ProjectLinks";
@@ -972,15 +973,7 @@ export default function BoardView({
           </div>
         </div>
         <div className="row heroActions">
-          {cloud && (
-            <button
-              disabled={busy || !!line.trim()}
-              title={line.trim() ? "Finish your quick update first" : undefined}
-              onClick={() => cloud.startImport(b)}
-            >
-              Import from Mac
-            </button>
-          )}
+          <MacTools busy={busy} editing={!!line.trim()} onImport={() => cloud.startImport(b)} />
           <button className="lime" onClick={() => open("create")}>
             <Plus />
             {printing ? "Add print" : "New project"}
@@ -990,12 +983,6 @@ export default function BoardView({
       {cloud?.receipt && (
         <p role="status" className="syncNotice">
           {cloud.receipt}
-        </p>
-      )}
-      {cloud && (
-        <p className="syncNotice">
-          Private cloud · Personal projects and client metadata only. Local
-          files and prompts stay on the Mac. Employer work is excluded.
         </p>
       )}
       <form className="quick pane" onSubmit={quick}>
@@ -1191,6 +1178,7 @@ export default function BoardView({
       ) : (
         <div className="grid4">{list.map(card)}</div>
       )}
+      <SyncFooter />
       {modal && (
         <Dialog close={close}>
           {selected ? (

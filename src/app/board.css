@@ -1022,3 +1022,99 @@ dialog .toast {
 .desk .rc-launch{background:#b5f34e;color:#182409;display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 15px;border-radius:14px;font-weight:700;text-decoration:none}
 .rc .rc-launch svg{color:inherit}
 .rc-launch:focus-visible{outline:3px solid var(--accent-ink);outline-offset:3px}
+
+/* Signed-in board utilities */
+.macTools {
+  position: relative;
+}
+.macTools > button {
+  width: 100%;
+  white-space: nowrap;
+}
+.desk .macTools [aria-expanded="true"] svg:last-child,
+.syncFooter details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.macPanel {
+  position: absolute;
+  z-index: 35;
+  inset: calc(100% + 8px) 0 auto auto;
+  width: min(286px, calc(100vw - 40px));
+  padding: 8px;
+  background: var(--solid);
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 40px #04102a33;
+  border-radius: 20px;
+  max-height: 55dvh;
+  overflow: auto;
+}
+.desk .hero .macPanel :is(button, a) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  gap: 12px;
+}
+.desk .macPanel :is(button, a) svg {
+  color: var(--accent-ink);
+}
+.desk .hero .macPanel :is(button, a):hover {
+  background: var(--soft);
+}
+.macPanel details,
+.macPanel p {
+  border-top: 1px solid var(--line);
+  padding: 8px 12px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.macPanel details p {
+  border: 0;
+  padding: 0;
+}
+.desk .macPanel summary { margin: 0; padding: 4px 0; }
+.desk footer.syncFooter {
+  display: block;
+  padding: 0;
+  margin: 32px auto 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.desk .syncFooter details {
+  max-width: 64ch;
+  margin: 0 auto;
+}
+.desk .syncFooter summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  width: fit-content;
+  gap: 7px;
+  margin: 0 auto;
+  list-style: none;
+  font-weight: 500;
+}
+.syncFooter summary::-webkit-details-marker { display: none; }
+.syncFooter strong { color: var(--foreground, inherit); font-weight: 650; }
+.syncFooter p {
+  text-align: left;
+  max-width: 62ch;
+  margin: 0 auto 8px;
+}
+.syncFooter details[open] {
+  background: var(--glass);
+  border-radius: 16px;
+  padding: 0 18px 10px;
+}
+@media (max-width: 720px) {
+  .macPanel { left: 0; right: auto; max-height: 46dvh; }
+  .desk .macTools > button { padding-inline: 7px; gap: 5px; }
+}
+.desk .importHelp summary { margin-bottom: 0; padding-block: 8px; }

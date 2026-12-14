@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { Board } from "@/lib/tracker";
 
+import { LocalBoardLauncher } from "@/components/MacTools";
 import BoardView from "@/components/BoardView";
 import Image from "next/image";
 import "../board.css";
@@ -227,12 +228,7 @@ export default function Cloud() {
                 projects from your Mac anytime.
               </p>
             )}
-            <p>
-              On your Mac, start the local preview and open your private In DO
-              Time launcher. Choose Cloud sign-in in that browser, sign in with
-              this same account and choose Import from Mac. Come back here and
-              reload the cloud board. This browser cannot read your Mac files.
-            </p>
+            <LocalBoardLauncher />
             {!remote.board && (
               <>
                 <label>
