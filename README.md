@@ -50,3 +50,9 @@ On a Mac, Open Release Center on Mac uses the fixed indotime-release://open addr
 ### Mac Tools and private cloud notice
 
 Use Mac Tools beside New project. Import from Mac opens the import instructions. On macOS, Open local board asks the installed helper to start the private Mac board. Confirm locally, then choose Cloud sign-in and review your selection. Tracker settings opens a fresh ten-minute local page. Release Center opens the separate local picker. Browser permission and native confirmation can be required. Phones show guidance and no native links. The launch URLs contain no project, credential, path, or action parameters. The private cloud summary is available at the bottom of each signed-in view under What syncs?.
+
+### Planning packets
+
+In a personal project, open Plans & Briefs → Planning packets → Add packet. Choose a title and up to 12 files (50 MiB per file, 100 MiB total). Save a revision as another packet. Archiving is reversible. HTML, archives and other attachments download as files. Only PDF and short plain text or Markdown have inline views.
+
+Requires the idt_planning_packets migration from the Mac checkout and the original private storage origin in vercel.json. The owner-authorized endpoint checks project access before listing packets or issuing per-object signed transfers. The private bucket and metadata table are separate from board revisions and tracking. Partial transfers stay pending and invisible. No automatic uploads from the Mac or shared links. Existing Mac files stay local when a project summary is imported.

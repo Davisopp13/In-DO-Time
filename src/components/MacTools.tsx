@@ -162,11 +162,11 @@ export function SyncFooter() {
         </summary>
         <p>
           Your private board stores personal projects, including plans and
-          briefs you save here. Client cards contain only project details such
+          briefs and planning packets you save here. Client cards contain only project details such
           as names, verified links and commit IDs.
         </p>
         <p>
-          The Mac tracker skips employer projects and keeps local files and
+          The Mac tracker skips employer projects and keeps other local files and
           prompts on your Mac.
         </p>
       </details>

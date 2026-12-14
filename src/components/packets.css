@@ -1,0 +1,80 @@
+.desk .packets {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.packets h3,
+.packetFile,
+.desk .packetRow > summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.packets h3 svg,
+.packetRow > summary > svg:first-child {
+  color: var(--accent-ink);
+}
+.desk .packetRow > summary {
+  cursor: pointer;
+  margin: 0;
+  list-style: none;
+  padding: 12px;
+}
+.packetRow > summary::-webkit-details-marker {
+  display: none;
+}
+.packetRow[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.packetRow > summary span,
+.packetFile span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.packetRow,
+.packetForm,
+.packetPreview {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--soft);
+}
+.packetFile {
+  font-size: 14px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+.packetRow > .chip {
+  margin: 6px 12px 12px;
+}
+.desk .packetFile button {
+  padding: 8px;
+  min-width: 36px;
+  min-height: 36px;
+  justify-content: center;
+}
+.packetForm,
+.packetPreview {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.packetForm input {
+  width: 100%;
+}
+.packetPreview iframe,
+.packetPreview pre {
+  width: 100%;
+  height: 50dvh;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: auto;
+}
+.packetPreview a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+}

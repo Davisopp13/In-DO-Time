@@ -1,3 +1,4 @@
+import { cloudPackets } from "@/lib/cloudPackets";
 import { siteIcon } from "@/lib/siteIcon";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -149,6 +150,11 @@ export async function POST(req: NextRequest) {
       )
         return response({});
       return response({ image: await siteIcon(project.site) });
+    }
+    if (action === "packets") {
+      const board = await store.read();
+      const project = board?.projects.find((p) => p.id === data.id);
+      return response(await cloudPackets(store.db, store.owner, project, data.command));
     }
     if (login || action === "read") {
       const board = await store.read();

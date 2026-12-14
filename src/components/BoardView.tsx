@@ -1,4 +1,6 @@
 "use client";
+import PlanningPackets from "./PlanningPackets";
+import { allowedPacket } from "@/lib/packets";
 import { MacTools, SyncFooter } from "./MacTools";
 import { StoreStatus } from "./StoreStatus";
 import { useEffect, useState, useRef, FormEvent, ReactNode } from "react";
@@ -175,6 +177,7 @@ export default function BoardView({
   // Keep unsaved text only in the mounted form. A session lock still clears it.
   const entryForm = useRef<HTMLFormElement>(null);
   function hasDraft() {
+    if (document.querySelector('.packetForm[data-draft="true"]')) return true;
     const form = entryForm.current;
     if (!form) return false;
     const data = new FormData(form);
@@ -195,7 +198,7 @@ export default function BoardView({
     if (busy) return false;
     return window.confirm(
       tab === tabs[1]
-        ? "Discard this unsaved brief? Choose Cancel to keep editing."
+        ? "Discard unsaved brief or packet changes? Choose Cancel to keep editing."
         : "Discard this unsaved activity entry? Choose Cancel to keep editing.",
     );
   }
@@ -487,6 +490,9 @@ export default function BoardView({
   function plans(p: Project) {
     return (
       <>
+        {allowedPacket(p) && (
+          <PlanningPackets key={p.id} project={p.id} local={false} />
+        )}
         {p.plans.map((plan, i) => (
           <section key={plan.at}>
             <small>
