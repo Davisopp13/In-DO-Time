@@ -1,3 +1,4 @@
+import { cloudRequest } from "@/lib/cloudRequest";
 import { useEffect, useState, useRef } from "react";
 import {
   Globe,
@@ -35,7 +36,7 @@ export function createIconLoader() {
         await new Promise<void>((resolve) => queue.push(resolve));
       else active++;
       try {
-        const response = await fetch("/api/cloud", {
+        const response = await cloudRequest("/api/cloud", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "icon", id, site }),

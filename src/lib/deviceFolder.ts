@@ -1,3 +1,4 @@
+import { cloudRequest } from "@/lib/cloudRequest";
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const decode = (value: string) =>
   Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
@@ -5,7 +6,7 @@ const slot = (id: string) => "idt:folder:v1:" + id;
 const utf8 = new TextEncoder();
 
 async function key() {
-  const response = await fetch("/api/cloud", {
+  const response = await cloudRequest("/api/cloud", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action: "folderKey" }),

@@ -1,4 +1,5 @@
 "use client";
+import { cloudRequest } from "@/lib/cloudRequest";
 import {
   useCallback,
   useEffect,
@@ -52,7 +53,7 @@ export default function PlanningPackets({
   const call = useCallback(
     async (command: object) => {
       const upload = command instanceof FormData;
-      const r = await fetch(
+      const r = await cloudRequest(
         local
           ? "/api/tracker/packets?project=" + encodeURIComponent(project)
           : "/api/cloud",

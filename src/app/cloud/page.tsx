@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { cloudRequest } from "@/lib/cloudRequest";
 import type { Board } from "@/lib/tracker";
 
 import { LocalBoardLauncher } from "@/components/MacTools";
@@ -7,7 +8,12 @@ import BoardView from "@/components/BoardView";
 import Image from "next/image";
 import "../board.css";
 
-type Remote = { board: Board | null; local: boolean; expires: number };
+type Remote = {
+  board: Board | null;
+  local: boolean;
+  expires: number;
+  remembered?: boolean;
+};
 class Failure extends Error {
   constructor(
     public status: number,
@@ -16,15 +22,22 @@ class Failure extends Error {
     super(message);
   }
 }
-async function call<T>(data: object, url = "/api/cloud"): Promise<T> {
-  const r = await fetch(url, {
-    method: "POST",
-    cache: "no-store",
-    credentials: "same-origin",
-    redirect: "error",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(data),
-  });
+async function call<T>(data: {
+  action: string;
+  [key: string]: unknown;
+}): Promise<T> {
+  const r = await cloudRequest(
+    "/api/cloud",
+    {
+      method: "POST",
+      cache: "no-store",
+      credentials: "same-origin",
+      redirect: "error",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(data),
+    },
+    ["read", "resume", "login", "logout"].includes(data.action),
+  );
   const json = await r.json();
   if (!r.ok) throw new Failure(r.status, json.error || "Access unavailable.");
   return json;
@@ -80,27 +93,61 @@ export default function Cloud() {
       window.removeEventListener("pageshow", restore);
     };
   }, []);
+  const deadline = remote?.expires;
+  const remembered = remote?.remembered;
   useEffect(() => {
-    if (!remote?.expires) return;
+    if (!deadline || locked) return;
+    let stopped = false;
+    let pending = false;
+    let lastCheck = Date.now();
+    let timer: ReturnType<typeof setTimeout>;
     const expire = () => {
-      if (Date.now() >= remote.expires) {
-        showImport(false);
-        setReceipt("");
-        set(undefined);
-        agree(false);
-        warn("Session expired. Sign in again to load the saved board.");
+      showImport(false);
+      setReceipt("");
+      set(undefined);
+      agree(false);
+      warn("Session expired. Sign in again to load the saved board.");
+    };
+    // Browser timers overflow at ~25 days. A timer only locks the page.
+    // Opening the board or actually using it renews remembered access.
+    function schedule() {
+      const remaining = deadline! - Date.now();
+      if (remaining <= 0) return expire();
+      timer = setTimeout(schedule, Math.min(remaining + 1, 86400000));
+    }
+    const activity = async (e: Event) => {
+      if (stopped || document.hidden) return;
+      if (Date.now() >= deadline) return expire();
+      if (!remembered || pending || !e.isTrusted) return;
+      if (
+        Date.now() - lastCheck < 5 * 60 * 1000 &&
+        e.type !== "visibilitychange"
+      )
+        return;
+      pending = true;
+      lastCheck = Date.now();
+      try {
+        const updated = await call<Pick<Remote, "expires" | "remembered">>({
+          action: "resume",
+        });
+        if (!stopped) set((r) => (r ? { ...r, ...updated } : r));
+      } catch (e) {
+        if (!stopped && sessionLost(e)) expire();
+        // A network outage must not discard a draft or erase a saved device.
+      } finally {
+        pending = false;
       }
     };
-    const timer = setTimeout(
-      expire,
-      Math.max(0, remote.expires - Date.now() + 1),
-    );
-    document.addEventListener("visibilitychange", expire);
+    schedule();
+    const events = ["visibilitychange", "pointerdown", "keydown", "wheel"];
+    for (const event of events)
+      document.addEventListener(event, activity, { passive: true });
     return () => {
+      stopped = true;
       clearTimeout(timer);
-      document.removeEventListener("visibilitychange", expire);
+      for (const event of events) document.removeEventListener(event, activity);
     };
-  }, [remote]);
+  }, [deadline, remembered, locked]);
   async function run(fn: () => Promise<void>) {
     if (busy) return;
     wait(true);
@@ -308,6 +355,7 @@ export default function Cloud() {
                       action: "login",
                       email: String(fields.get("email")).trim(),
                       password: fields.get("password"),
+                      remember: fields.has("remember"),
                     }),
                   ),
                 );
@@ -335,6 +383,20 @@ export default function Cloud() {
                   required
                 />
               </label>
+              <div className="rememberDevice">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="remember"
+                    aria-describedby="rememberHelp"
+                  />
+                  Remember this device
+                </label>
+                <small id="rememberHelp">
+                  Stay signed in until you sign out or go 30 days without using
+                  this browser. Leave unchecked on shared devices.
+                </small>
+              </div>
               <button className="lime">Sign in</button>
             </form>
             <small>

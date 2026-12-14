@@ -30,6 +30,8 @@ const auth = {
   autoRefreshToken: false,
   detectSessionInUrl: false,
 };
+const temporary = (error: { status?: number } | null) =>
+  error && (!error.status || error.status === 429 || error.status >= 500);
 const safeFetch: typeof fetch = (url, options) =>
   fetch(url, {
     ...options,
@@ -62,8 +64,10 @@ export function service(url: string, key: string) {
       });
       if (error || !data.session)
         throw new SyncError(
-          error?.status && error.status >= 500 ? 503 : 401,
-          "Reconnect tracking.",
+          temporary(error) ? 503 : 401,
+          temporary(error)
+            ? "Connection interrupted. Try again."
+            : "Session expired. Sign in again.",
         );
       return {
         token: data.session.access_token,
@@ -83,6 +87,7 @@ export function service(url: string, key: string) {
         data: { user },
         error,
       } = await client.auth.getUser(token);
+      if (temporary(error)) throw retry();
       if (error || !user) throw new SyncError(401, "Sign in to continue.");
       if (!user.email_confirmed_at || user.is_anonymous) throw denied();
       const db = createClient(url, key, {
@@ -91,6 +96,11 @@ export function service(url: string, key: string) {
         global: { fetch: safeFetch },
       });
       const allow = await db.rpc("idt_tracker_allowed");
+      if (
+        allow.error &&
+        (allow.status === 0 || allow.status === 429 || allow.status >= 500)
+      )
+        throw retry();
       if (allow.error || allow.data !== true) throw denied();
       const owner = user.id;
       return {

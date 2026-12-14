@@ -12,6 +12,13 @@ import { blankCloud } from "@/lib/syncBoard";
 import { service, SyncError, conflict } from "@/lib/syncStore";
 
 const cookie = "__Secure-idt_cloud_session";
+const idleWindow = 30 * 24 * 60 * 60 * 1000;
+type BrowserSession = {
+  token: string;
+  expires: number;
+  refresh?: string;
+  idleUntil?: number;
+};
 function response(body: unknown, status = 200) {
   return NextResponse.json(body, {
     status,
@@ -64,6 +71,8 @@ export async function POST(req: NextRequest) {
   )
     return response({}, 403);
   let login = false;
+  let sessionAction = false;
+  let rotated: ((r: NextResponse) => NextResponse) | undefined;
   try {
     const raw = await req.text();
     if (raw.length > 1200000)
@@ -78,54 +87,99 @@ export async function POST(req: NextRequest) {
       !/^sb_publishable_[\w-]+$/.test(pub) ||
       !/^[a-f0-9]{64}$/.test(secret)
     )
-      return session(
-        response(
-          {
-            error: "Cloud configuration is missing.",
-          },
-          503,
-        ),
-      );
+      return response({ error: "Cloud configuration is missing." }, 503);
     const key = Buffer.from(secret, "hex");
     const api = service(url, pub);
     const decoded = decrypt(req.cookies.get(cookie)?.value || "", key);
     const now = Date.now();
-    const existing: { token: string; expires: number } | null = decoded
+    const existing: BrowserSession | null = decoded
       ? JSON.parse(decoded)
       : null;
-    const saved = existing && existing.expires > now ? existing.token : "";
+    const remember = !!existing?.refresh && (existing.idleUntil ?? 0) > now;
+    const active = existing?.refresh
+      ? remember
+      : existing && existing.expires > now;
     if (action === "logout") {
       let revoked = true;
-      if (saved)
+      if (active && existing) {
         try {
-          await api.logout(saved);
+          const token =
+            existing.refresh && existing.expires <= now + 30000
+              ? (await api.renew(existing.refresh)).token
+              : existing.token;
+          await api.logout(token);
         } catch {
           revoked = false;
         }
+      }
       return session(response({ revoked }));
     }
+
     login = action === "login";
+    sessionAction = login || action === "read" || action === "resume";
     if (
       login &&
       (typeof data.email !== "string" ||
         !data.email ||
         typeof data.password !== "string" ||
-        !data.password)
+        !data.password ||
+        (data.remember !== undefined && typeof data.remember !== "boolean"))
     )
       return response({ error: "Enter your email and password." }, 400);
+    if (!login && (!existing || !active)) {
+      const r = response({ error: "Sign in to continue." }, 401);
+      return sessionAction && decoded ? session(r) : r;
+    }
+
+    const shouldRenew = !login && remember && existing!.expires <= now + 60000;
+    if (shouldRenew && !sessionAction) {
+      const r = response({ error: "Renew this session." }, 428);
+      r.headers.set("X-IDT-Session", "renew");
+      return r;
+    }
     const credentials = login
       ? await api.login(data.email, data.password)
-      : null;
-    const token = credentials?.token || saved;
-    if (!token)
-      return session(response({ error: "Sign in to continue." }, 401));
-    const expires = credentials
+      : shouldRenew
+        ? await api.renew(existing!.refresh!)
+        : null;
+    const token = credentials?.token ?? existing!.token;
+    const accessUntil = credentials
       ? Math.min(credentials.expires * 1000, now + 3600000)
       : existing!.expires;
+    const remembered = login ? data.remember === true : remember;
+    const expires = remembered ? now + idleWindow : accessUntil;
+    const ticket: BrowserSession = { token, expires: accessUntil };
+    if (remembered) {
+      ticket.refresh = credentials?.refresh ?? existing?.refresh;
+      ticket.idleUntil = expires;
+      if (!ticket.refresh) throw new SyncError(401, "Sign in again.");
+    }
+    const age = Math.floor((expires - now) / 1000);
+    if (!Number.isFinite(age) || age <= 0 || !(accessUntil > now))
+      throw new SyncError(401, "Session expired. Sign in again.");
+    const persist = (r: NextResponse) => {
+      if (!login && !remembered) return r;
+      const sealed = encrypt(JSON.stringify(ticket), key);
+      if (sealed.length > 3900)
+        throw new SyncError(503, "Unable to save the session on this device.");
+      return session(r, sealed, age);
+    };
+    // Preserve rotated credentials on transient errors. Never send credentials
+    // to client JS, extend an idle session on failure, or bypass the owner check.
+    if (shouldRenew) {
+      const fallback = { ...ticket, idleUntil: existing!.idleUntil };
+      rotated = (r) =>
+        session(
+          r,
+          encrypt(JSON.stringify(fallback), key),
+          Math.max(0, Math.floor((fallback.idleUntil! - Date.now()) / 1000)),
+        );
+    }
     const store = await api.authorize(token).catch(async (error) => {
-      if (credentials) await api.logout(token).catch(() => {});
+      if (login) await api.logout(token).catch(() => {});
       throw error;
     });
+    if (action === "resume") return persist(response({ expires, remembered }));
     if (action === "folderKey") {
       // Domain separated, owner-bound key. Neither the session key nor the path
       // crosses this boundary. The derived key is never written to browser storage.
@@ -154,25 +208,13 @@ export async function POST(req: NextRequest) {
     if (action === "packets") {
       const board = await store.read();
       const project = board?.projects.find((p) => p.id === data.id);
-      return response(await cloudPackets(store.db, store.owner, project, data.command));
+      return response(
+        await cloudPackets(store.db, store.owner, project, data.command),
+      );
     }
     if (login || action === "read") {
       const board = await store.read();
-      const r = response({ board, local, expires });
-      if (credentials) {
-        const age = Math.min(
-          3600,
-          credentials.expires - Math.floor(Date.now() / 1000),
-        );
-        if (!Number.isFinite(age) || age <= 0)
-          throw new SyncError(401, "Session expired.");
-        return session(
-          r,
-          encrypt(JSON.stringify({ token, expires }), key),
-          age,
-        );
-      }
-      return r;
+      return persist(response({ board, local, expires, remembered }));
     }
     if (action === "create" && data.mode === "empty" && data.confirm === true) {
       if (await store.read()) throw conflict();
@@ -180,6 +222,7 @@ export async function POST(req: NextRequest) {
         board: await store.insert(blankCloud()),
         local,
         expires,
+        remembered,
       });
     }
     if (action === "save")
@@ -194,6 +237,7 @@ export async function POST(req: NextRequest) {
             "Cloud request failed. Reload to check the latest saved version.",
           );
     const r = response({ error: error.message }, error.status);
-    return login || [401, 403].includes(error.status) ? session(r) : r;
+    if (sessionAction && [401, 403].includes(error.status)) return session(r);
+    return rotated ? rotated(r) : r;
   }
 }

@@ -56,3 +56,11 @@ Use Mac Tools beside New project. Import from Mac opens the import instructions.
 In a personal project, open Plans & Briefs → Planning packets → Add packet. Choose a title and up to 12 files (50 MiB per file, 100 MiB total). Save a revision as another packet. Archiving is reversible. HTML, archives and other attachments download as files. Only PDF and short plain text or Markdown have inline views.
 
 Requires the idt_planning_packets migration from the Mac checkout and the original private storage origin in vercel.json. The owner-authorized endpoint checks project access before listing packets or issuing per-object signed transfers. The private bucket and metadata table are separate from board revisions and tracking. Partial transfers stay pending and invisible. No automatic uploads from the Mac or shared links. Existing Mac files stay local when a project summary is imported.
+
+## Remembering a personal device
+
+Choose **Remember this device** when signing in to the hosted board on a trusted phone or computer. Each browser profile or installed copy has its own sign-in. A remembered login expires after 30 days without use. Opening or actively using the board renews access. A hidden tab does not keep itself signed in. Leave the box unchecked on shared devices to keep the short sign-in (at most one hour). Existing short sessions require a new sign-in to opt in.
+
+The browser holds an encrypted, secure, HTTP-only cookie scoped to the cloud API. Only an opted-in session includes a renewal grant. The server validates owner access on each operation. Sign out ends the current browser session and locks its other tabs. Other devices and the separate Mac tracker keep their own sessions. Clearing site data, account revocation or key rotation can require another sign-in. No schema change is required.
+
+Run `node --test tests/browserSessions.cjs` for simulated two-device, inactivity, rotation, temporary outage, sign-out, and concurrent request checks. These tests make no external authentication requests.
