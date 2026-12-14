@@ -1,3 +1,4 @@
+import { agentCommand, applyReport } from "@/lib/agentReports";
 import { storeEvent, applyStore } from "@/lib/storeStatus";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -19,6 +20,7 @@ const session = z.strictObject({
 const event = activityEvent.refine((v) => v.scope !== "device");
 const op = z.union([
   storeEvent,
+  z.strictObject({ action: z.literal("agent"), command: agentCommand }),
   z.strictObject({
     action: z.literal("connect"),
     email: z.email().max(320),
@@ -123,6 +125,27 @@ export async function POST(req: NextRequest) {
     const before = await store.read();
     if (!before) return reply(409, "setup", ticket);
     const next = structuredClone(before);
+    if (body.action === "agent") {
+      const reportKey = Buffer.from(
+        hkdfSync("sha256", key, store.owner, "project-reports", 32),
+      );
+      const receipt = applyReport(next, body.command, "cloud", reportKey);
+      if (receipt.result === "saved") await store.save(next, before);
+      // Do not include the board, its contents, or an arbitrary project ID.
+      return NextResponse.json(
+        { result: receipt.result, receipt, ticket },
+        {
+          status: ["saved", "matched", "duplicate"].includes(receipt.result)
+            ? 200
+            : 409,
+          headers: {
+            "Cache-Control": "private, no-store, max-age=0",
+            "Referrer-Policy": "no-referrer",
+            Vary: "Authorization",
+          },
+        },
+      );
+    }
     const result =
       body.action === "store"
         ? applyStore(next, body)

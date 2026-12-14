@@ -6,7 +6,7 @@ import { types, states, type Board, type Project } from "./tracker";
 import { publicSite } from "./projectImport";
 
 // The sync payload is a separate, closed format. Never spread a local board into it.
-const restricted =
+export const restricted =
   /(?:hapag|lloyd|\bemployer\b|\bclients?\b|\bunconfirmed\b|\blocal[- ]only\b|\bconfidential\b|\bpassword\b|\bsecret\b|\bbearer\b|\btoken\b|\bcredentials?\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}|access[_ -]?token|api[_ -]?key|private[_ -]?key|(?:sk|ghp|sb|github_pat)[_-][\w-]{8,}|eyJ[\w-]{10,}\.|[a-z0-9+/=_-]{44,}|file:|codex:|(?:https?|data):|localhost|127\.0\.0\.1|\.local\b|[a-z]:\\|(?:^|\s)~?\/\S|\/Users\/|\u0000)/i;
 const text = z
   .string()

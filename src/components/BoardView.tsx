@@ -675,7 +675,7 @@ export default function BoardView({
             <button className="next" onClick={() => show(tabs[1])}>
               <small>RESUME</small>
               <span>
-                {current(p) || p.next} <ArrowRight />
+                {p.next || current(p)} <ArrowRight />
               </span>
             </button>
             <div className="row">

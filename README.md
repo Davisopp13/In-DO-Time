@@ -64,3 +64,9 @@ Choose **Remember this device** when signing in to the hosted board on a trusted
 The browser holds an encrypted, secure, HTTP-only cookie scoped to the cloud API. Only an opted-in session includes a renewal grant. The server validates owner access on each operation. Sign out ends the current browser session and locks its other tabs. Other devices and the separate Mac tracker keep their own sessions. Clearing site data, account revocation or key rotation can require another sign-in. No schema change is required.
 
 Run `node --test tests/browserSessions.cjs` for simulated two-device, inactivity, rotation, temporary outage, sign-out, and concurrent request checks. These tests make no external authentication requests.
+
+### Project reports from the owner's Mac
+
+The signed-in Mac tracker can send an `agent` action to `/api/tracking`. The observations credential cannot authorize it. The Mac checks project boundaries before making the request. The cloud matches a single existing personal project by title and returns its status and an opaque checkpoint. It never returns the board or the contents of a brief to MCP.
+
+A report supplies the original checkpoint, completed work and next steps. It updates the card and adds one Activity entry. Status, plans, milestone checks, links and store settings stay unchanged. A stale or ambiguous match requires review. A report cannot create a project. Run `node --test tests/agentReports.cjs` to test with fixtures.
