@@ -214,3 +214,56 @@ for (const action of ["release", "submit", "upload", "publish"])
 console.log(
   "Only aggregate feedback data is accepted. Remote actions rejected.",
 );
+
+{
+  const sha = "f".repeat(12);
+  const change = {
+    category: "design",
+    summary: "Improved the spacing on project cards.",
+    files: 2,
+    method: "local",
+  };
+  const raw = { ...event, commits: [sha], summaries: { [sha]: change } };
+  const incoming = activityEvent.parse(raw);
+  const target = blankCloud();
+  assert.equal(applyEvent(target, incoming), "created");
+  const card = target.projects[0];
+  assert.equal(card.history[0].text, "Commit " + sha);
+  assert.equal(card.history[0].change.summary, change.summary);
+  assert.equal(card.last, change.summary);
+  assert.ok(checkedBoard(target));
+  assert.equal(applyEvent(target, { ...incoming, seq: 3 }), "duplicate");
+  assert.equal(card.history.filter((h) => h.kind === "Commit").length, 1);
+  assert.ok(!activityEvent.safeParse({ ...raw, scope: "client" }).success);
+  assert.ok(!activityEvent.safeParse({ ...raw, commits: [] }).success);
+  for (const invalid of [
+    { category: "invalid" },
+    { summary: "Here is a secret." },
+    { summary: "Open https://example.org." },
+    { patch: "private" },
+    { files: -1 },
+  ]) {
+    assert.ok(
+      !activityEvent.safeParse({
+        ...raw,
+        summaries: { [sha]: { ...change, ...invalid } },
+      }).success,
+    );
+  }
+  const commits = Array.from({ length: 64 }, (_, i) =>
+    i.toString(16).padStart(12, "0"),
+  );
+  const batch = activityEvent.parse({
+    ...raw,
+    commits,
+    summaries: Object.fromEntries(commits.map((id) => [id, change])),
+  });
+  assert.ok(Buffer.byteLength(JSON.stringify(batch)) < 32768);
+  const all = blankCloud();
+  applyEvent(all, batch);
+  assert.equal(all.projects[0].history.filter((h) => h.change).length, 64);
+  assert.ok(checkedBoard(all));
+  console.log(
+    "Commit summaries, deduplication, restrictions and 64-commit batches passed",
+  );
+}

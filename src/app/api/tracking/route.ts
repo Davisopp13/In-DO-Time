@@ -69,8 +69,11 @@ export async function POST(req: NextRequest) {
   let ticket: string | undefined;
   try {
     const raw = await req.text();
-    if (raw.length > 8192) return reply(413, "invalid");
-    const data = op.safeParse(JSON.parse(raw));
+    if (raw.length > 32768) return reply(413, "invalid");
+    const input = JSON.parse(raw);
+    if (raw.length > 8192 && input?.action !== "sync")
+      return reply(413, "invalid");
+    const data = op.safeParse(input);
     if (!data.success) return reply(400, "invalid");
     const body = data.data;
     const api = service(

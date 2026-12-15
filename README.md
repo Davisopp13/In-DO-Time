@@ -70,3 +70,9 @@ Run `node --test tests/browserSessions.cjs` for simulated two-device, inactivity
 The signed-in Mac tracker can send an `agent` action to `/api/tracking`. The observations credential cannot authorize it. The Mac checks project boundaries before making the request. The cloud matches a single existing personal project by title and returns its status and an opaque checkpoint. It never returns the board or the contents of a brief to MCP.
 
 A report supplies the original checkpoint, completed work and next steps. It updates the card and adds one Activity entry. Status, plans, milestone checks, links and store settings stay unchanged. A stale or ambiguous match requires review. A report cannot create a project. Run `node --test tests/agentReports.cjs` to test with fixtures.
+
+### Commit history
+
+Open a personal project, then Activity → Commit history. Expand a row for the commit ID, agent, file count, source of the summary and an optional GitHub link. The GitHub link requires the commit to be pushed to the linked repository. The date is when the tracker saw the change. Old entries keep their IDs. A file overview is a fallback when on-device inference is unavailable or inconclusive.
+
+The owner tracker sends only the category, bounded summary, file count and method alongside a tracked ID. The server checks that summaries refer to IDs in the same event and rejects summaries for client cards. A batch can contain up to 64 IDs. No raw messages, paths or source diffs are part of the change payload. Use a compatible release when rolling back after the first summary is stored.

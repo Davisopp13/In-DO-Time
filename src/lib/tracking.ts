@@ -1,3 +1,4 @@
+import { commitChange, commitId } from "./commitChange";
 import { stores } from "./storeStatus";
 import { z } from "zod";
 import { projectLinks, repoRoot } from "./projectLinks";
@@ -14,33 +15,41 @@ export const tracking = z.strictObject({
   manual: z.array(z.enum(keys)).max(keys.length),
 });
 export type Tracking = z.infer<typeof tracking>;
-export const activityEvent = z.strictObject({
-  id: z.uuid(),
-  scope,
-  seq: z.number().int().positive(),
-  name: z
-    .string()
-    .trim()
-    .min(2)
-    .max(96)
-    .regex(/^[\p{L}\p{N}][\p{L}\p{N} .,&'’()+_-]+$/u)
-    .refine(
-      (v) =>
-        !/(?:hapag|lloyd|password|credential|secret|token|employer|unconfirmed|ghp_|sb_|[a-z0-9_-]{38})/i.test(
-          v,
-        ),
-    ),
-  source: z.enum(["Codex", "Claude Code"]),
-  at: z.iso.datetime(),
-  category: z.enum(["Websites", "Apps", "Games"]).optional(),
-  commits: z.array(z.string().regex(/^[a-f0-9]{12}$/)).max(64),
-  links: projectLinks,
-  site: z
-    .string()
-    .regex(/^https:\/\/(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,24}$/)
-    .max(220)
-    .optional(),
-});
+export const activityEvent = z
+  .strictObject({
+    id: z.uuid(),
+    scope,
+    seq: z.number().int().positive(),
+    name: z
+      .string()
+      .trim()
+      .min(2)
+      .max(96)
+      .regex(/^[\p{L}\p{N}][\p{L}\p{N} .,&'’()+_-]+$/u)
+      .refine(
+        (v) =>
+          !/(?:hapag|lloyd|password|credential|secret|token|employer|unconfirmed|ghp_|sb_|[a-z0-9_-]{38})/i.test(
+            v,
+          ),
+      ),
+    source: z.enum(["Codex", "Claude Code"]),
+    at: z.iso.datetime(),
+    category: z.enum(["Websites", "Apps", "Games"]).optional(),
+    commits: z.array(commitId).max(64),
+    summaries: z.record(commitId, commitChange).optional(),
+    links: projectLinks,
+    site: z
+      .string()
+      .regex(/^https:\/\/(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,24}$/)
+      .max(220)
+      .optional(),
+  })
+  .refine(
+    (e) =>
+      !e.summaries ||
+      (e.scope !== "client" &&
+        Object.keys(e.summaries).every((sha) => e.commits.includes(sha))),
+  );
 export type ActivityEvent = z.infer<typeof activityEvent>;
 const norm = (s: string) =>
   s
@@ -145,8 +154,12 @@ export function applyEvent(b: Board, e: ActivityEvent) {
   for (const sha of new Set(e.commits)) {
     const text = "Commit " + sha;
     if (p.history.some((h) => h.kind === "Commit" && h.text === text)) continue;
-    p.history.unshift(entry("Commit", text));
-    if (managed.has("last")) p.last = text;
+    const change = client ? undefined : e.summaries?.[sha];
+    p.history.unshift({
+      ...entry("Commit", text),
+      ...(change ? { change } : {}),
+    });
+    if (managed.has("last")) p.last = change?.summary || text;
     changed = true;
   }
   if (!changed) return "duplicate";

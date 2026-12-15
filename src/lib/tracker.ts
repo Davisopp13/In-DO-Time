@@ -18,6 +18,7 @@ export const states = [
   "Printing",
 ];
 export type Entry = {
+  change?: import("./commitChange").CommitChange;
   at: string;
   source: string;
   kind: string;

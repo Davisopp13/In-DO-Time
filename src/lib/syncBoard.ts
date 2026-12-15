@@ -1,3 +1,5 @@
+import { restricted, commitChange } from "./commitChange";
+export { restricted } from "./commitChange";
 import { tracking, activityEvent } from "./tracking";
 import { projectLinks } from "./projectLinks";
 import { validOrders } from "./order";
@@ -6,8 +8,6 @@ import { types, states, type Board, type Project } from "./tracker";
 import { publicSite } from "./projectImport";
 
 // The sync payload is a separate, closed format. Never spread a local board into it.
-export const restricted =
-  /(?:hapag|lloyd|\bemployer\b|\bclients?\b|\bunconfirmed\b|\blocal[- ]only\b|\bconfidential\b|\bpassword\b|\bsecret\b|\bbearer\b|\btoken\b|\bcredentials?\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}|access[_ -]?token|api[_ -]?key|private[_ -]?key|(?:sk|ghp|sb|github_pat)[_-][\w-]{8,}|eyJ[\w-]{10,}\.|[a-z0-9+/=_-]{44,}|file:|codex:|(?:https?|data):|localhost|127\.0\.0\.1|\.local\b|[a-z]:\\|(?:^|\s)~?\/\S|\/Users\/|\u0000)/i;
 const text = z
   .string()
   .max(16000)
@@ -33,15 +33,22 @@ const plan = z.strictObject({
   title: label,
   steps: z.array(z.strictObject({ label, done: z.boolean() })).max(500),
 });
-const activity = z.strictObject({
-  at,
-  kind: label,
-  source: z.enum(["Davis", "Reviewed import", "Codex", "Claude Code"]),
-  text,
-  step: text.optional(),
-  url: site.optional(),
-  resolved: z.boolean().optional(),
-});
+const activity = z
+  .strictObject({
+    at,
+    kind: label,
+    source: z.enum(["Davis", "Reviewed import", "Codex", "Claude Code"]),
+    text,
+    change: commitChange.optional(),
+    step: text.optional(),
+    url: site.optional(),
+    resolved: z.boolean().optional(),
+  })
+  .refine(
+    (h) =>
+      !h.change ||
+      (h.kind === "Commit" && /^Commit [a-f0-9]{12}$/.test(h.text)),
+  );
 const card = z
   .strictObject({
     id: z.uuid(),
@@ -63,6 +70,7 @@ const card = z
   .refine((p) =>
     p.tracking?.scope === "client"
       ? p.area === "DO Code Lab" &&
+        !p.history.some((h) => h.change) &&
         activityEvent.shape.name.safeParse(p.name).success
       : label.safeParse(p.name).success,
   );

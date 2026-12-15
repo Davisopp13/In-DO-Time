@@ -1,4 +1,5 @@
 "use client";
+import CommitHistory, { commitId } from "./CommitHistory";
 import PlanningPackets from "./PlanningPackets";
 import { allowedPacket } from "@/lib/packets";
 import { MacTools, SyncFooter } from "./MacTools";
@@ -455,7 +456,7 @@ export default function BoardView({
   }
   function history(p: Project, briefs = false) {
     return p.history.map((h, i) =>
-      briefs && h.kind !== "Brief" ? null : (
+      (briefs && h.kind !== "Brief") || commitId(h) ? null : (
         <section key={i}>
           <small>
             {h.kind} · {date(h.at)} · {h.source} {h.step && " · " + h.step}
@@ -753,7 +754,12 @@ export default function BoardView({
                 {tab === tabs[1] ? "Save brief" : "Add entry"}
               </button>
             </form>
-            {tab === tabs[2] && <>{history(p)}</>}
+            {tab === tabs[2] && (
+              <>
+                <CommitHistory project={p} />
+                {history(p)}
+              </>
+            )}
           </>
         )}
       </>
@@ -979,7 +985,11 @@ export default function BoardView({
           </div>
         </div>
         <div className="row heroActions">
-          <MacTools busy={busy} editing={!!line.trim()} onImport={() => cloud.startImport(b)} />
+          <MacTools
+            busy={busy}
+            editing={!!line.trim()}
+            onImport={() => cloud.startImport(b)}
+          />
           <button className="lime" onClick={() => open("create")}>
             <Plus />
             {printing ? "Add print" : "New project"}
@@ -1171,7 +1181,7 @@ export default function BoardView({
                     <button onClick={() => detail(p, tabs[2])}>
                       {p.name} <ArrowRight />
                     </button>
-                    <p>{i === 1 ? p.last : h.text}</p>
+                    <p>{i === 1 ? p.last : h.change?.summary || h.text}</p>
                     <small>
                       {date(h.at)} · {h.source}
                     </small>
